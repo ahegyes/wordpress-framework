@@ -218,6 +218,20 @@ final class ObjectCacheTest extends TestCase {
 		self::assertSame( $entry, wp_cache_get( \md5( 'key' ), $this->group() ) );
 	}
 
+	#[Group( 'redis' )]
+	#[RunInSeparateProcess]
+	public function test_a_clear_whose_salt_redis_refuses_returns_false(): void {
+		self::expect_redis();
+		$cache = $this->cache();
+		$cache->set( 'key', 'Value.' );
+
+		self::refusing_writes(
+			static function () use ( $cache ): void {
+				self::assertFalse( $cache->clear() );
+			}
+		);
+	}
+
 	// A separate process takes no closure, so each row names the method and its arguments.
 	public static function refused_writes(): array {
 		return array(
