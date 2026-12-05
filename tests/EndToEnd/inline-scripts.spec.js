@@ -42,7 +42,7 @@ test.describe( 'Inline scripts', () => {
 		await admin.editPost( post.id );
 		await expect(
 			page
-				.locator( '.components-notice' )
+				.locator( '.notices-inline-notices-wrapper' )
 				.getByRole( 'link', { name: 'the guide' } )
 		).toBeVisible();
 	} );
@@ -103,7 +103,7 @@ test.describe( 'Inline scripts', () => {
 		await editor.saveDraft();
 		await expect(
 			page
-				.locator( '.components-notice' )
+				.locator( '.notices-inline-notices-wrapper' )
 				.getByRole( 'link', { name: 'the guide' } )
 		).toBeVisible();
 		await expect
