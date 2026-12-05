@@ -48,7 +48,7 @@ final class ConsumerAUninstallTest extends TestCase {
 		self::assertSame( '', get_post_meta( $this->product_id, '_acme_ca_packing_note', true ) );
 		self::assertFalse( get_option( 'acme_ca_notices' ) );
 		self::assertFalse( get_network_option( null, 'acme_ca_network_notices' ) );
-		self::assertFalse( get_transient( 'acme_ca_boot_failure_seeded' ) );
+		self::assertFalse( get_option( '_transient_acme_ca_boot_failure_seeded' ) );
 		self::assertFalse( get_user_option( 'acme_ca_hidden_notices', $this->user_id ) );
 		self::assertSame( '', get_user_meta( $this->user_id, 'acme_ca_network_hidden_notices', true ) );
 	}
@@ -107,7 +107,7 @@ final class ConsumerAUninstallTest extends TestCase {
 		update_option( 'acme_ca_revision', 1 );
 		update_option( 'acme_ca_notices', array( 'seeded' ) );
 		update_network_option( null, 'acme_ca_network_notices', array( 'seeded' ) );
-		set_transient( 'acme_ca_boot_failure_seeded', 1, HOUR_IN_SECONDS );
+		update_option( '_transient_acme_ca_boot_failure_seeded', 1 ); // The footprint's prefixes reach a transient's options-table row, which a site keeps from before it added a persistent object cache, and leave the object cache's copies to expire.
 		$this->user_id = $this->make_user( 'acme_ca_admin', 'administrator' );
 		update_user_option( $this->user_id, 'acme_ca_hidden_notices', array( 'seeded' ) );
 		update_user_meta( $this->user_id, 'acme_ca_network_hidden_notices', array( 'seeded' ) );
