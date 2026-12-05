@@ -46,6 +46,7 @@
 		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpunit/phpunit": "^13",
 		"wp-plugin/plugin-check": "^2.2",
+		"wp-plugin/redis-cache": "^3.0",
 		"wp-plugin/woocommerce": "^11.3"
 	},
 
@@ -141,7 +142,7 @@
 			"Composer\\Config::disableProcessTimeout",
 			"@putenv CI=1",
 			"@fixtures:build",
-			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite --exclude-group=without-woocommerce"
+			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite --exclude-group=without-woocommerce --exclude-group=redis"
 		],
 		"test:integration:multisite": [
 			"Composer\\Config::disableProcessTimeout",
@@ -177,6 +178,17 @@
 		"test:integration:woocommerce-nightly:run": [
 			"@putenv WP_ENV_CONFIG_FILE=.wp-env.woocommerce-nightly.json",
 			"@test:integration:run"
+		],
+		"test:integration:redis": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:redis:start",
+			"@test:integration:redis:run"
+		],
+		"test:integration:redis:run": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --group=object-cache --exclude-group=multisite"
 		],
 		"test:integration:lowest": [
 			"Composer\\Config::disableProcessTimeout",

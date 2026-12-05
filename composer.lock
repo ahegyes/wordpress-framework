@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ff58dc37749935d6030bc3af2266ff6e",
+    "content-hash": "e3f44ecd6d076d51f93c4440c51eea7e",
     "packages": [
         {
             "name": "ahegyes/wp-framework-bootstrap",
@@ -6638,6 +6638,38 @@
             },
             "time": "2026-11-06T17:12:09+00:00",
             "published-time": "2026-11-06T17:12:09+00:00"
+        },
+        {
+            "name": "wp-plugin/redis-cache",
+            "version": "3.0.2",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/redis-cache/",
+                "reference": "tags/3.0.2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/redis-cache.3.0.2.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "Till Krüss"
+                }
+            ],
+            "description": "A persistent object cache backend powered by Redis®¹. Supports Predis, PhpRedis, Relay, replication, sentinels, clustering and WP-CLI.",
+            "homepage": "https://wordpress.org/plugins/redis-cache/",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/redis-cache/#developers",
+                "issues": "https://wordpress.org/support/plugin/redis-cache",
+                "source": "https://plugins.svn.wordpress.org/redis-cache"
+            },
+            "time": "2026-11-26T19:46:32+00:00",
+            "published-time": "2026-11-26T19:46:32+00:00"
         },
         {
             "name": "wp-plugin/woocommerce",
