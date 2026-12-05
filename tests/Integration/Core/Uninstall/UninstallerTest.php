@@ -228,14 +228,14 @@ final class UninstallerTest extends TestCase {
 			array(
 				'options'         => array( '', '0', 7, null, array( "{$this->prefix}_cache_a" ), "{$this->prefix}_settings" ),
 				'option_prefixes' => array( '', '0' ),
-				'transients'      => "{$this->prefix}_transient",
+				'tables'          => "{$this->prefix}_log",
 			),
 			array( 'consent' => array( 'option' => "{$this->prefix}_remove_data" ) )
 		);
 
 		self::assertFalse( $this->option_exists( "{$this->prefix}_settings" ) );
 		self::assertTrue( $this->option_exists( "{$this->prefix}_cache_a" ) );
-		self::assertSame( 'x', get_transient( "{$this->prefix}_transient" ) );
+		self::assertTrue( $this->table_exists( "{$this->prefix}_log" ) );
 		$this->assert_foreign_rows_kept();
 	}
 
