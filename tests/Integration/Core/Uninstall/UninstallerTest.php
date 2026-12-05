@@ -76,27 +76,31 @@ final class UninstallerTest extends TestCase {
 	}
 
 	#[DataProvider( 'retaining_consents' )]
-	public function test_a_run_without_consent_keeps_the_footprint_and_runs_no_cleanup( \Closure $consent ): void {
+	public function test_a_run_without_consent_keeps_the_footprint_and_the_object_cache_and_runs_no_cleanup( \Closure $consent ): void {
 		$this->seed_footprint();
+		wp_cache_set( 'entry', 'x', "{$this->prefix}_region" );
 		$args           = $consent( $this->prefix ) + $this->recording_cleanup();
 		$consent_stored = $this->option_exists( "{$this->prefix}_remove_data" );
 
 		Uninstaller::run( $this->uninstalled_plugin(), $this->footprint(), $args );
 
 		$this->assert_footprint_kept();
+		self::assertSame( 'x', wp_cache_get( 'entry', "{$this->prefix}_region" ) );
 		self::assertSame( array(), $this->calls );
 		self::assertSame( $consent_stored, $this->option_exists( "{$this->prefix}_remove_data" ) );
 	}
 
 	#[DataProvider( 'consents' )]
-	public function test_a_consenting_run_without_a_current_user_deletes_exactly_the_footprint( \Closure $consent ): void {
+	public function test_a_consenting_run_without_a_current_user_deletes_exactly_the_footprint_and_empties_the_object_cache( \Closure $consent ): void {
 		wp_set_current_user( 0 ); // WP-CLI uninstalls a plugin with no current user.
 		$this->seed_footprint();
+		wp_cache_set( 'entry', 'x', "{$this->prefix}_region" );
 
 		Uninstaller::run( $this->uninstalled_plugin(), $this->footprint(), $consent( $this->prefix ) );
 
 		$this->assert_footprint_deleted();
 		$this->assert_foreign_rows_kept();
+		self::assertFalse( wp_cache_get( 'entry', "{$this->prefix}_region" ) );
 		self::assertFalse( $this->option_exists( "{$this->prefix}_remove_data" ) );
 	}
 

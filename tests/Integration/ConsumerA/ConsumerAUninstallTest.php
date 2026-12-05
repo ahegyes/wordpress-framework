@@ -49,7 +49,6 @@ final class ConsumerAUninstallTest extends TestCase {
 		self::assertFalse( get_option( 'acme_ca_notices' ) );
 		self::assertFalse( get_network_option( null, 'acme_ca_network_notices' ) );
 		self::assertFalse( get_option( '_transient_acme_ca_boot_failure_seeded' ) );
-		self::assertFalse( wp_cache_get( 'seeded', 'acme_ca_reports' ) );
 		self::assertFalse( get_user_option( 'acme_ca_hidden_notices', $this->user_id ) );
 		self::assertSame( '', get_user_meta( $this->user_id, 'acme_ca_network_hidden_notices', true ) );
 	}
@@ -109,7 +108,6 @@ final class ConsumerAUninstallTest extends TestCase {
 		update_option( 'acme_ca_notices', array( 'seeded' ) );
 		update_network_option( null, 'acme_ca_network_notices', array( 'seeded' ) );
 		update_option( '_transient_acme_ca_boot_failure_seeded', 1 ); // The footprint's prefixes reach a transient's options-table row, which a site keeps from before it added a persistent object cache.
-		wp_cache_set( 'seeded', 1, 'acme_ca_reports' );
 		$this->user_id = $this->make_user( 'acme_ca_admin', 'administrator' );
 		update_user_option( $this->user_id, 'acme_ca_hidden_notices', array( 'seeded' ) );
 		update_user_meta( $this->user_id, 'acme_ca_network_hidden_notices', array( 'seeded' ) );
