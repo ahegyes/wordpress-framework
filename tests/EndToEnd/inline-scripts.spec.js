@@ -49,7 +49,7 @@ test.describe( 'Inline scripts', () => {
 		).toBeVisible();
 	} );
 
-	test( 'a post saved in the block editor keeps its object form and shows its delivered notice as markup, read aloud as text', async ( {
+	test( 'a post saved in the block editor keeps its object form and shows its delivered notice as text with its link, read aloud', async ( {
 		admin,
 		editor,
 		page,

@@ -75,26 +75,34 @@ final class AdminNoticesBlockEditorTest extends TestCase {
 		self::assertCount( 1, $this->notices()->get_notices( NoticeScope::User, $this->admin ) );
 	}
 
-	public function test_a_delivered_message_is_filtered_and_keeps_only_post_markup(): void {
-		add_filter( "$this->hook_root/admin_notice/message", static fn ( string $message ): string => "$message <script>alert( 1 );</script>", 10, 3 );
-		$this->notices()->add( $this->notice( 'saved', message: 'Read <a href="https://example.org/?a=1&amp;b=2">the guide</a>.' ), $this->admin );
+	public function test_a_delivered_message_is_filtered_into_plain_text_with_its_links_as_actions(): void {
+		add_filter( "$this->hook_root/admin_notice/message", static fn ( string $message ): string => "$message <a href=\"javascript:alert( 1 )\">Run</a>", 10, 3 );
+		$this->notices()->add( $this->notice( 'saved', message: 'Saved &amp; filed. Read <a href="https://example.org/?a=1&amp;b=2">the &ldquo;guide&rdquo;</a>.' ), $this->admin );
 		wp_set_current_user( $this->admin );
 
-		self::assertSame( wp_kses_post( 'Read <a href="https://example.org/?a=1&amp;b=2">the guide</a>. <script>alert( 1 );</script>' ), $this->deliver()->get_data()[0]['content'] );
+		$delivered = $this->deliver()->get_data()[0];
+
+		self::assertSame( 'Saved & filed. Read the “guide”. Run', $delivered['content'] );
+		self::assertSame(
+			array(
+				array(
+					'label' => 'the “guide”',
+					'url'   => 'https://example.org/?a=1&b=2',
+				),
+				array(
+					'label' => 'Run',
+					'url'   => 'alert( 1 )',
+				),
+			),
+			$delivered['actions']
+		);
 	}
 
-	public function test_a_delivered_message_carries_its_plain_text_for_screen_readers(): void {
-		$this->notices()->add( $this->notice( 'saved', message: 'Saved &amp; filed. Read <a href="https://example.org/">the &ldquo;guide&rdquo;</a>.' ), $this->admin );
-		wp_set_current_user( $this->admin );
-
-		self::assertSame( 'Saved & filed. Read the “guide”.', $this->deliver()->get_data()[0]['spoken'] );
-	}
-
-	public function test_a_delivered_message_s_paragraphs_and_list_items_are_spoken_apart(): void {
+	public function test_a_delivered_message_s_paragraphs_and_list_items_stay_apart(): void {
 		$this->notices()->add( $this->notice( 'saved', message: '<p>Saved.</p><p>Check:</p><ul><li>Box</li><li>Weight</li></ul>' ), $this->admin );
 		wp_set_current_user( $this->admin );
 
-		self::assertSame( 'Saved. Check: Box Weight', $this->deliver()->get_data()[0]['spoken'] );
+		self::assertSame( 'Saved. Check: Box Weight', $this->deliver()->get_data()[0]['content'] );
 	}
 
 	public static function other_screens(): array {
@@ -122,7 +130,7 @@ final class AdminNoticesBlockEditorTest extends TestCase {
 		$settings = $this->load_editor( $this->admin );
 
 		self::assertTrue( wp_script_is( $this->script_handle() ) );
-		self::assertSame( array( 'wp-a11y', 'wp-api-fetch', 'wp-data', 'wp-hooks', 'wp-notices' ), wp_scripts()->registered[ $this->script_handle() ]->deps );
+		self::assertSame( array( 'wp-api-fetch', 'wp-data', 'wp-hooks', 'wp-notices' ), wp_scripts()->registered[ $this->script_handle() ]->deps );
 		self::assertSame(
 			array(
 				'prefix'  => $this->prefix,
@@ -168,7 +176,7 @@ final class AdminNoticesBlockEditorTest extends TestCase {
 		return array(
 			$this->delivered( 'site', 'migrated', 'success', 'Notice migrated.' ),
 			$this->delivered( 'site', 'news', 'error', 'Notice news.' ),
-			$this->delivered( 'user', 'saved', 'error', 'Saved <b>it</b>.', spoken: 'Saved it.' ),
+			$this->delivered( 'user', 'saved', 'error', 'Saved it.' ),
 			$this->delivered( 'user', 'pinned', 'warning', 'Notice pinned.', false ),
 		);
 	}
@@ -181,12 +189,12 @@ final class AdminNoticesBlockEditorTest extends TestCase {
 		self::assertSame( 'delivered', get_user_option( "{$this->prefix}_hidden_notices", $this->admin )['site:news']['state'] ?? null );
 	}
 
-	protected function delivered( string $scope, string $id, string $status, string $content, bool $dismissible = true, ?string $spoken = null ): array {
+	protected function delivered( string $scope, string $id, string $status, string $content, bool $dismissible = true ): array {
 		return array(
 			'id'            => "$this->prefix-$scope-notice-$id",
 			'status'        => $status,
 			'content'       => $content,
-			'spoken'        => $spoken ?? $content,
+			'actions'       => array(),
 			'isDismissible' => $dismissible,
 		);
 	}
