@@ -13,11 +13,28 @@
 		"npm": ">=11"
 	},
 	"devDependencies": {
-		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#b107001cce9f2960495d9d50481c8540d228f60c",
-		"@playwright/test": "^1.65.1",
+		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#v2.0.0",
+		"@playwright/test": "^1.65.2",
 		"@wordpress/e2e-test-utils-playwright": "^3.1.0",
 		"@wordpress/env": "^12.0.0",
-		"@wordpress/scripts": "^37.0.0"
+		"@wordpress/scripts": "^37.3.0"
+	},
+	"overrides": {
+		"@php-wasm/node": {
+			"ws": "^8.23.0"
+		},
+		"@php-wasm/xdebug-bridge": {
+			"ws": "^8.23.0"
+		},
+		"express": {
+			"qs": "^6.16.1"
+		},
+		"isomorphic-git": "^1.38.8",
+		"katex": "^0.18.2",
+		"markdownlint-cli": "^0.50.1",
+		"rimraf": {
+			"glob": "^14.0.6"
+		}
 	},
 	"scripts": {
 		"setup": "npm run packages-install:all && npm run wp-env:start",
