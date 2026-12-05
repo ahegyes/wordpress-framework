@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e3f44ecd6d076d51f93c4440c51eea7e",
+    "content-hash": "b07efed353be0b2cb46c91d377ab7025",
     "packages": [
         {
             "name": "ahegyes/wp-framework-bootstrap",
@@ -6670,6 +6670,38 @@
             },
             "time": "2026-11-26T19:46:32+00:00",
             "published-time": "2026-11-26T19:46:32+00:00"
+        },
+        {
+            "name": "wp-plugin/sqlite-object-cache",
+            "version": "1.6.6",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/sqlite-object-cache/",
+                "reference": "tags/1.6.6"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/sqlite-object-cache.1.6.6.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "OllieJones"
+                }
+            ],
+            "description": "A fast persistent object cache backend for the rest of us, powered by SQLite and accelerated by APCu",
+            "homepage": "https://github.com/OllieJones/sqlite-object-cache",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/sqlite-object-cache/#developers",
+                "issues": "https://wordpress.org/support/plugin/sqlite-object-cache",
+                "source": "https://plugins.svn.wordpress.org/sqlite-object-cache"
+            },
+            "time": "2026-10-21T14:18:19+00:00",
+            "published-time": "2026-10-21T14:18:19+00:00"
         },
         {
             "name": "wp-plugin/woocommerce",

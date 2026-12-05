@@ -47,6 +47,7 @@
 		"phpunit/phpunit": "^13",
 		"wp-plugin/plugin-check": "^2.2",
 		"wp-plugin/redis-cache": "^3.0",
+		"wp-plugin/sqlite-object-cache": "^1.6",
 		"wp-plugin/woocommerce": "^11.3"
 	},
 
@@ -190,6 +191,18 @@
 			"Composer\\Config::disableProcessTimeout",
 			"@putenv CI=1",
 			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --group=object-cache --exclude-group=multisite"
+		],
+		"test:integration:sqlite": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:sqlite:start",
+			"@test:integration:sqlite:run"
+		],
+		"test:integration:sqlite:run": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp eval \"wp_using_ext_object_cache() || WP_CLI::error( 'No persistent object cache is in place.' );\"",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --group=object-cache --exclude-group=multisite --exclude-group=redis"
 		],
 		"test:integration:lowest": [
 			"Composer\\Config::disableProcessTimeout",

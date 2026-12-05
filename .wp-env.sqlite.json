@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": "WordPress/WordPress#tags/7.1.5",
+	"phpVersion": "8.5",
+	"port": 8806,
+	"testsEnvironment": false,
+	"mappings": {
+		"wp-content/mu-plugins/wp-framework": ".",
+		"wp-content/plugins/sqlite-object-cache": "./vendor/wp-plugin/sqlite-object-cache"
+	},
+	"config": {
+		"WP_DEBUG": true,
+		"WP_ENVIRONMENT_TYPE": false
+	},
+	"lifecycleScripts": {
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli cp wp-content/plugins/sqlite-object-cache/assets/drop-in/object-cache.php wp-content/object-cache.php"
+	}
+}
