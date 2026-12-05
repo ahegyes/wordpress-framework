@@ -79,7 +79,7 @@ test.describe( 'Inline scripts', () => {
 		} );
 		await expect( nonce ).not.toHaveValue( 'stale' );
 
-		// The live regions keep only their latest message, so every message they receive is recorded.
+		// The live regions keep only their latest message, so every message they receive is recorded, without the no-break space wp.a11y appends to a repeated one.
 		await page.evaluate( () => {
 			window.acmeSpoken = [];
 			const observer = new window.MutationObserver( () =>
@@ -87,7 +87,7 @@ test.describe( 'Inline scripts', () => {
 					.querySelectorAll( '.a11y-speak-region' )
 					.forEach( ( region ) => {
 						if ( region.textContent ) {
-							window.acmeSpoken.push( region.textContent );
+							window.acmeSpoken.push( region.textContent.trim() );
 						}
 					} )
 			);
