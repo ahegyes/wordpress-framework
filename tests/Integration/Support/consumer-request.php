@@ -12,8 +12,10 @@ $acme_missing    = $spec['missing'] ?? array();
 $acme_previous   = null;
 $acme_previous   = set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- PHP warns before it throws for a removed file.
 	static function ( int $level, string $message, string $file, int $line ) use ( $acme_missing, &$acme_previous ): bool {
+		// PHP 8.6 names no path in a failed include's first warning, and its second warning, or a failed require's error, names the path.
+		$acme_pathless = 1 === preg_match( '/^(?:include|require)(?:_once)?\(\): Failed to open stream/', $message );
 		foreach ( $acme_missing as $path ) {
-			if ( str_contains( $message, $path ) ) {
+			if ( $acme_pathless || str_contains( $message, $path ) ) {
 				$GLOBALS['acme_outcome']['records']['warnings'][] = $message;
 				return true;
 			}
