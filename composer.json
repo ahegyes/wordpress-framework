@@ -42,6 +42,7 @@
 		"composer/semver": "^3.4",
 		"johnpbloch/wordpress-core": "^7.1",
 		"nikic/php-parser": "^5",
+		"php-di/php-di": "^7.1.1",
 		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpunit/phpunit": "^13",
 		"wp-plugin/plugin-check": "^2.2",

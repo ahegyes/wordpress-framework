@@ -9,30 +9,14 @@ use DeepWebSolutions\Framework\Core\PluginKernel;
 use DeepWebSolutions\Framework\Shared\Exception\LogicException;
 use DeepWebSolutions\Framework\Tests\Fixtures\Core\GatedOutComposite;
 use DeepWebSolutions\Framework\Tests\Fixtures\Core\UnloadableComponent;
+use DI\ContainerBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface as PsrContainerInterface;
+use Psr\Container\ContainerInterface;
 
 final class Journal {
 	public array $entries = array();
-}
-
-final class FakeContainer implements PsrContainerInterface {
-	public function __construct(
-		protected Journal $journal,
-		protected array $definitions = array()
-	) {}
-
-	#[\Override]
-	public function get( string $id ): mixed {
-		return isset( $this->definitions[ $id ] ) ? $this->definitions[ $id ]( $this->journal ) : new $id( $this->journal );
-	}
-
-	#[\Override]
-	public function has( string $id ): bool {
-		return isset( $this->definitions[ $id ] ) || \class_exists( $id );
-	}
 }
 
 abstract class RecordingComponent implements ComponentInterface {
@@ -147,7 +131,7 @@ final class PluginKernelTest extends TestCase {
 
 	public function test_boot_constructs_every_component_depth_first_before_registering_any(): void {
 		$journal = new Journal();
-		$kernel  = new PluginKernel( new FakeContainer( $journal ) );
+		$kernel  = new PluginKernel( self::container( $journal ) );
 
 		$kernel->boot( array( CompositeA::class, ComponentD::class ) );
 
@@ -159,7 +143,7 @@ final class PluginKernelTest extends TestCase {
 
 	public function test_a_second_boot_adds_disjoint_roots(): void {
 		$journal = new Journal();
-		$kernel  = new PluginKernel( new FakeContainer( $journal ) );
+		$kernel  = new PluginKernel( self::container( $journal ) );
 
 		$kernel->boot( array( ComponentD::class ) );
 		$kernel->boot( array( CompositeA::class ) );
@@ -172,7 +156,7 @@ final class PluginKernelTest extends TestCase {
 
 	public function test_a_second_boot_reaching_a_class_already_walked_throws_before_it_registers_anything(): void {
 		$journal = new Journal();
-		$kernel  = new PluginKernel( new FakeContainer( $journal ) );
+		$kernel  = new PluginKernel( self::container( $journal ) );
 		$kernel->boot( array( CompositeA::class ) );
 
 		$thrown = self::boot_and_catch( $kernel, array( ComponentD::class, ComponentB::class ) );
@@ -182,7 +166,7 @@ final class PluginKernelTest extends TestCase {
 	}
 
 	public function test_a_gated_out_composite_is_autoloaded_and_skipped_and_its_children_are_never_autoloaded(): void {
-		$kernel = new PluginKernel( new FakeContainer( new Journal(), array( GatedOutComposite::class => static fn (): never => throw new \RuntimeException( 'GatedOutComposite was constructed.' ) ) ) );
+		$kernel = new PluginKernel( self::container( new Journal(), array( GatedOutComposite::class => static fn (): never => throw new \RuntimeException( 'GatedOutComposite was constructed.' ) ) ) );
 		self::assertFalse( \class_exists( GatedOutComposite::class, false ) );
 
 		$kernel->boot( array( GatedOutComposite::class ) );
@@ -194,7 +178,7 @@ final class PluginKernelTest extends TestCase {
 
 	public function test_a_gated_out_child_is_skipped_while_its_siblings_load(): void {
 		$journal = new Journal();
-		$kernel  = new PluginKernel( new FakeContainer( $journal ) );
+		$kernel  = new PluginKernel( self::container( $journal ) );
 
 		$kernel->boot( array( CompositeP::class ) );
 
@@ -208,7 +192,7 @@ final class PluginKernelTest extends TestCase {
 	public function test_a_class_that_implements_only_the_conditional_interface_boots_as_a_component(): void {
 		$journal = new Journal();
 
-		new PluginKernel( new FakeContainer( $journal ) )->boot( array( ConditionalOnly::class ) );
+		new PluginKernel( self::container( $journal ) )->boot( array( ConditionalOnly::class ) );
 
 		self::assertSame( array( 'register ConditionalOnly' ), $journal->entries );
 	}
@@ -217,7 +201,7 @@ final class PluginKernelTest extends TestCase {
 	public function test_a_repeated_class_throws_before_any_component_registers( array $roots ): void {
 		$journal = new Journal();
 
-		$thrown = self::boot_and_catch( new PluginKernel( new FakeContainer( $journal ) ), $roots );
+		$thrown = self::boot_and_catch( new PluginKernel( self::container( $journal ) ), $roots );
 
 		self::assertInstanceOf( LogicException::class, $thrown );
 		self::assertSame( array(), \preg_grep( '/^register /', $journal->entries ) );
@@ -227,7 +211,7 @@ final class PluginKernelTest extends TestCase {
 	public function test_a_failing_construction_propagates_before_any_component_registers( array $definitions, string $failing ): void {
 		$journal = new Journal();
 
-		$thrown = self::boot_and_catch( new PluginKernel( new FakeContainer( $journal, $definitions ) ), array( CompositeA::class, $failing ) );
+		$thrown = self::boot_and_catch( new PluginKernel( self::container( $journal, $definitions ) ), array( CompositeA::class, $failing ) );
 
 		self::assertInstanceOf( \RuntimeException::class, $thrown );
 		self::assertSame( 'Construction failed.', $thrown->getMessage() );
@@ -236,13 +220,17 @@ final class PluginKernelTest extends TestCase {
 
 	public function test_an_entry_of_another_class_throws_before_any_component_registers(): void {
 		$journal = new Journal();
-		$kernel  = new PluginKernel( new FakeContainer( $journal, array( ComponentD::class => static fn ( Journal $journal ): UngatedL3 => new UngatedL3( $journal ) ) ) );
+		$kernel  = new PluginKernel( self::container( $journal, array( ComponentD::class => static fn ( Journal $journal ): UngatedL3 => new UngatedL3( $journal ) ) ) );
 
 		$thrown = self::boot_and_catch( $kernel, array( CompositeA::class, ComponentD::class ) );
 
 		self::assertInstanceOf( LogicException::class, $thrown );
 		self::assertStringContainsString( "'" . UngatedL3::class . "'", $thrown->getMessage() );
 		self::assertSame( array( 'construct CompositeA', 'construct ComponentB', 'construct ComponentC', 'construct UngatedL3' ), $journal->entries );
+	}
+
+	protected static function container( Journal $journal, array $definitions = array() ): ContainerInterface {
+		return new ContainerBuilder()->addDefinitions( array( Journal::class => $journal ), $definitions )->build();
 	}
 
 	protected static function boot_and_catch( PluginKernel $kernel, array $roots ): \Throwable {
