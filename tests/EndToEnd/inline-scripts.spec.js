@@ -2,6 +2,8 @@ const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Inline scripts', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
+		// The editor keeps the meta box pane's state between visits, so a run that opened it would leave the next run's toggle closing it.
+		await requestUtils.resetPreferences();
 		// A fresh activation queues the site notice again.
 		await requestUtils.deactivatePlugin( 'acme-end-to-end' );
 		await requestUtils.activatePlugin( 'acme-end-to-end' );
