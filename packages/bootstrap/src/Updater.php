@@ -155,7 +155,7 @@ final class Updater {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   array{enabled: bool, repository: string, asset: string, channel: 'stable'|'prerelease'} $config          Whether updates are offered, the owner/name repository, the release asset's file name, and the channel: 'stable' follows the latest release, 'prerelease' the highest of the ten newest releases.
+		 * @param   array{enabled: bool, repository: string, asset: string, channel: 'stable'|'prerelease'} $config          Whether updates are offered, the owner/name repository, the release asset's file name, and the channel, by default 'prerelease' where the installed version holds a hyphen, as 2.1.0-rc.1 does, and 'stable' otherwise: 'stable' follows the latest release, 'prerelease' the highest of the ten newest releases.
 		 * @param   string                                                                                  $plugin_basename The plugin's basename.
 		 */
 		$config = apply_filters( \str_replace( '-', '_', $slug ) . '/github_updater/config', $defaults, plugin_basename( $plugin_file ) ); // @phpstan-ignore WPCompat.parameterNotAvailable.applyfilters.args (WordPress 6.0 only formalized the arguments that older versions already passed on.)

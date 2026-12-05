@@ -13,7 +13,7 @@
 ## Checklist
 
 - [ ] Tests added or updated (Unit and/or Integration as appropriate)
-- [ ] `composer quality-check` passes locally (PHPCS, PHPStan and the tests)
+- [ ] `composer quality-check` passes locally
 - [ ] Changelog fragment added (`composer changelog:add`)
 - [ ] Breaking changes are explicitly justified below
 
