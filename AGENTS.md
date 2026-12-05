@@ -39,6 +39,18 @@ Run the checks [CONTRIBUTING.md](CONTRIBUTING.md#before-opening-a-pull-request) 
 
 The 2.x contract and how releases version it are stated in each package README's "Contract and versioning" section, where a package may also name a namespace whose classes are internal without their tag.
 
+## Tests
+
+- Write the fewest tests that catch a realistic regression; none is a valid result for wiring, configuration or copy that a behavioral test already covers. Keep a test, and each case of its data provider, only when a realistic code change that no other test or case catches would fail it, and prove that by breaking the line it protects and watching it fail.
+- Cover the happy path and the one to three flows that matter: a failure that loses data or access, the bug being fixed, or an error a caller branches on. A bug fix starts with a test that fails without it.
+- Drive the code through its public entry point. Assert exact values with strict equality, against literals rather than the code's own helpers, and pair a broad exception type with its message. A test never restates a constant or swallows a failure.
+- A test never reaches the framework's non-public members, through reflection or `Closure::bind()`. Reflection only sets or clears a third party's static state that it offers no public way to change, or reads a fixture closure's name or declaring class.
+- No test exists only to assert that a symbol exists. An existence check may guard that a test runs in the environment it assumes, such as a site without WooCommerce, or observe loading or building where that is the behavior under test.
+- A test reads source text only to enforce a structural rule no linter checks, or to keep identical a copy with a reason of its own, and never to check how a behavior is implemented.
+- Tests use real instances, and the Integration suite real WordPress and WooCommerce, as [README.md](README.md#testing-strategy) describes. Beyond a recording spy at a process or I/O boundary, such as an external command, an HTTP request or a logger's sink, a double needs the maintainer's approval.
+- Near-identical tests become one test over a `#[DataProvider]` with one kebab-case case per rule or branch it covers, and a new case extends an existing test or file before it adds one.
+- Tests mirror the namespace below the package segment and are `final` classes named `<Class>[<Aspect>]Test`, or after the family they cover, with `test_snake_case` methods and no docblocks or regions.
+
 ## Style
 
 - Every PHP file opens with `<?php declare( strict_types=1 );`. Every package directory holds the stub `index.php`, `<?php declare( strict_types=1 ); // Silence is golden.`, and every other file outside the shared package carries `\defined( 'ABSPATH' ) || exit;` after its `use` block, unqualified in a global file. Code uses `array()`, `final` classes by default and `#[\Override]` on every override, and `protected` rather than `private`, except for the internals of a non-final class, which are `private` because its protected members are contract.
@@ -50,7 +62,6 @@ The 2.x contract and how releases version it are stated in each package README's
 - Classes and traits outside `tests/` group members in `// region NAME` blocks named, in order, TRAITS, FIELDS AND CONSTANTS, MAGIC METHODS, GETTERS, SETTERS, INHERITED METHODS, METHODS, FACTORY METHODS, HOOKS and HELPERS; exception classes, interfaces and enums carry none.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change. A `phpcs:ignore` trails its line, names the sniff and gives a one-clause reason; a `@phpstan-ignore` names its identifier.
 - Folders are PascalCase. A concept folder is singular, or a gerund or mass noun, named in WordPress's words for its concept or the admin surface it serves and never only after one class it holds (`AdminNotice/`, `EditScreen/`, `Versioning/`); the folder that defines a kind's base types is singular (`Exception/`); a folder of a kind's concrete members is plural (`Exceptions/`, `Stores/`, `Hosts/`), and every concept that defines an exception has an `Exceptions/` folder. A package's `src/` root holds only what is quintessential to the package, and a WooCommerce variant sits in the folder named as its lower counterpart's.
-- Tests mirror the namespace below the package segment and are `final` classes named `<Class>[<Aspect>]Test`, or after the family they cover, with `test_snake_case` methods, `#[DataProvider]` keys in kebab-case, real instances and recording spies, and no docblocks.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice. A package README covers its requirements, installation, usage, prefixing through wordpress-configs, and its contract and versioning; its examples are excerpts of its persona, which `PackageReadmesTest` checks, and it names a floor by the manifest key that holds it, never by its number.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 
