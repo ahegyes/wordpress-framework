@@ -9,6 +9,7 @@ use DeepWebSolutions\Framework\Tests\Integration\Support\InterceptsQueriesTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesHooksTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesStorageTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\ReachesRedisTrait;
+use DeepWebSolutions\Framework\Tests\Support\RunsProcessesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
@@ -22,6 +23,7 @@ final class TransientCacheTest extends TestCase {
 	use IsolatesHooksTrait;
 	use IsolatesStorageTrait;
 	use ReachesRedisTrait;
+	use RunsProcessesTrait;
 
 	// The prefix, the region and an underscore after each fill the 140 characters that leave room for a key's hash.
 	public function test_a_region_that_leaves_no_room_for_a_keys_hash_is_rejected(): void {
@@ -163,15 +165,14 @@ final class TransientCacheTest extends TestCase {
 		self::assertFalse( $cache->has( 'key' ) );
 	}
 
-	public function test_a_failed_delete_returns_true_because_wordpress_reads_the_entry_as_absent(): void {
+	public function test_a_failed_delete_returns_false(): void {
 		global $wpdb;
 
 		$cache = $this->cache();
 		$cache->set( 'key', 'Value.' );
 		$this->fail_queries( "DELETE FROM `$wpdb->options`" );
 
-		self::assertTrue( $cache->delete( 'key' ) );
-		self::assertFalse( $cache->has( 'key' ) );
+		self::assertFalse( $cache->delete( 'key' ) );
 	}
 
 	public function test_a_delete_that_leaves_the_timeout_row_returns_true(): void {
@@ -181,6 +182,19 @@ final class TransientCacheTest extends TestCase {
 
 		self::assertTrue( $cache->delete( 'key' ) );
 		self::assertFalse( $cache->has( 'key' ) );
+	}
+
+	// WordPress answers an option it read missing from memory for the rest of the request, as the SQLite drop-in does a key, after another process stored it.
+	public function test_a_delete_removes_an_entry_another_process_stored_after_this_one_read_it_missing(): void {
+		$name  = "{$this->prefix}_cache_" . \md5( 'key' );
+		$cache = $this->cache();
+		$cache->set( 'other', 'Value.' );
+		self::assertFalse( $cache->has( 'key' ) );
+		list( $exit_code, , $errors ) = self::run_process( array( 'wp', 'eval', "set_transient( '$name', 'Stored.', HOUR_IN_SECONDS );" ), ABSPATH );
+		self::assertSame( 0, $exit_code, $errors );
+
+		self::assertTrue( $cache->delete( 'key' ) );
+		self::assertSame( array( 0, 'gone' ), \array_slice( self::run_process( array( 'wp', 'eval', "echo false === get_transient( '$name' ) ? 'gone' : 'kept';" ), ABSPATH ), 0, 2 ) );
 	}
 
 	#[Group( 'object-cache' )]

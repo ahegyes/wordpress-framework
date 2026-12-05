@@ -7,6 +7,7 @@ use DeepWebSolutions\Framework\Shared\Exception\InvalidArgumentException;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesHooksTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesStorageTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\ReachesRedisTrait;
+use DeepWebSolutions\Framework\Tests\Support\RunsProcessesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -19,6 +20,7 @@ final class ObjectCacheTest extends TestCase {
 	use IsolatesHooksTrait;
 	use IsolatesStorageTrait;
 	use ReachesRedisTrait;
+	use RunsProcessesTrait;
 
 	public static function invalid_regions(): array {
 		return array(
@@ -259,6 +261,42 @@ final class ObjectCacheTest extends TestCase {
 		self::assertSame( 0, self::redis()->exists( self::redis_key( \md5( 'a' ), $this->group() ), self::redis_key( \md5( 'b' ), $this->group() ) ) );
 	}
 
+	public static function refused_deletes(): array {
+		return array(
+			'delete'          => array( 'delete', array( 'key' ) ),
+			'delete-multiple' => array( 'deleteMultiple', array( array( 'key' ) ) ),
+		);
+	}
+
+	#[DataProvider( 'refused_deletes' )]
+	#[Group( 'redis' )]
+	#[RunInSeparateProcess]
+	public function test_a_delete_redis_refuses_returns_false_while_redis_keeps_the_entry( string $method, array $arguments ): void {
+		self::expect_redis();
+		$cache = $this->cache();
+		$cache->set( 'key', 'Value.' );
+
+		self::refusing_deletes(
+			static function () use ( $cache, $method, $arguments ): void {
+				self::assertFalse( $cache->$method( ...$arguments ) );
+			}
+		);
+
+		self::assertSame( 1, self::redis()->exists( self::redis_key( \md5( 'key' ), $this->group() ) ) );
+	}
+
+	// The SQLite drop-in answers a key it read missing from memory for the rest of the request, after another process stored it.
+	public function test_a_delete_removes_an_entry_another_process_stored_after_this_one_read_it_missing(): void {
+		$cache = $this->cache();
+		$cache->set( 'other', 'Value.' );
+		self::assertFalse( $cache->has( 'key' ) );
+		list( $exit_code, , $errors ) = self::run_process( array( 'wp', 'eval', \sprintf( "wp_cache_set( '%s', 'Stored.', '%s' );", \md5( 'key' ), $this->group() ) ), ABSPATH );
+		self::assertSame( 0, $exit_code, $errors );
+
+		self::assertTrue( $cache->delete( 'key' ) );
+		self::assertFalse( wp_cache_get( \md5( 'key' ), $this->group(), true ) );
+	}
+
 	// Each call reads the salt and the entries from Redis, as the next request does with its runtime cache empty.
 	public static function commands(): array {
 		return array(
@@ -297,7 +335,8 @@ final class ObjectCacheTest extends TestCase {
 				true,
 				static fn ( ObjectCache $cache ): bool => $cache->deleteMultiple( array( 'a', 'b' ) ),
 				array(
-					'del' => 2,
+					'del'  => 2,
+					'mget' => 1,
 				),
 			),
 		);
