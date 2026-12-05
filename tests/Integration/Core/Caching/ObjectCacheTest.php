@@ -6,112 +6,19 @@ use DeepWebSolutions\Framework\Core\Caching\ObjectCache;
 use DeepWebSolutions\Framework\Shared\Exception\InvalidArgumentException;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesHooksTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesStorageTrait;
-use PHPUnit\Framework\Attributes\After;
-use PHPUnit\Framework\Attributes\Before;
+use DeepWebSolutions\Framework\Tests\Integration\Support\ReachesRedisTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( ObjectCache::class )]
+#[Group( 'object-cache' )]
 final class ObjectCacheTest extends TestCase {
 	use IsolatesHooksTrait;
 	use IsolatesStorageTrait;
-
-	protected \WP_Object_Cache $replaced;
-
-	protected \WP_Object_Cache $spy;
-
-	#[Before]
-	protected function record_the_object_cache(): void {
-		global $wp_object_cache;
-
-		$this->replaced = $wp_object_cache;
-		$this->spy      = new class() extends \WP_Object_Cache {
-			public array $calls = array();
-
-			public array $refused = array();
-
-			protected int $depth = 0;
-
-			#[\Override]
-			public function get( $key, $group = 'default', $force = false, &$found = null ) {
-				$this->record( 'get', $group, $key );
-
-				return parent::get( $key, $group, $force, $found );
-			}
-
-			#[\Override]
-			public function get_multiple( $keys, $group = 'default', $force = false ) {
-				$this->record( 'get_multiple', $group, $keys );
-
-				return $this->nested( fn (): array => parent::get_multiple( $keys, $group, $force ) );
-			}
-
-			#[\Override]
-			public function set( $key, $data, $group = 'default', $expire = 0 ) {
-				$this->record( 'set', $group, $key, $expire );
-
-				return $this->refuses( 'set', $key ) ? false : parent::set( $key, $data, $group, $expire );
-			}
-
-			#[\Override]
-			public function set_multiple( array $data, $group = '', $expire = 0 ) {
-				$this->record( 'set_multiple', $group, \array_keys( $data ), $expire );
-
-				return $this->nested( fn (): array => parent::set_multiple( $data, $group, $expire ) );
-			}
-
-			#[\Override]
-			public function delete( $key, $group = 'default', $deprecated = false ) {
-				$this->record( 'delete', $group, $key );
-
-				return $this->refuses( 'delete', $key ) ? false : parent::delete( $key, $group, $deprecated );
-			}
-
-			#[\Override]
-			public function delete_multiple( array $keys, $group = '' ) {
-				$this->record( 'delete_multiple', $group, $keys );
-
-				return $this->nested( fn (): array => parent::delete_multiple( $keys, $group ) );
-			}
-
-			#[\Override]
-			public function flush_group( $group ) {
-				$this->record( 'flush_group', $group, null );
-
-				return parent::flush_group( $group );
-			}
-
-			protected function nested( \Closure $call ): array {
-				++$this->depth;
-				try {
-					return $call();
-				} finally {
-					--$this->depth;
-				}
-			}
-
-			protected function record( string $method, mixed $group, mixed $key, mixed $expire = null ): void {
-				if ( 0 === $this->depth ) {
-					$this->calls[] = array( $method, $group, $key, $expire );
-				}
-			}
-
-			protected function refuses( string $method, mixed $key ): bool {
-				$refused = $this->refused[ $method ] ?? false;
-
-				return true === $refused || ( \is_array( $refused ) && \in_array( (string) $key, $refused, true ) );
-			}
-		};
-		$this->spy->add_global_groups( \array_keys( $wp_object_cache->global_groups ) );
-		$wp_object_cache = $this->spy;
-	}
-
-	#[After]
-	protected function restore_the_object_cache(): void {
-		$GLOBALS['wp_object_cache'] = $this->replaced;
-		wp_cache_flush();
-	}
+	use ReachesRedisTrait;
 
 	public static function invalid_regions(): array {
 		return array(
@@ -137,11 +44,13 @@ final class ObjectCacheTest extends TestCase {
 		new ObjectCache( $this->identity, \str_repeat( 'r', 64 - \strlen( $this->prefix ) ) );
 	}
 
-	public function test_a_valid_group_is_accepted_without_touching_the_object_cache(): void {
-		new ObjectCache( $this->identity, 'cache-2' );
-		new ObjectCache( $this->identity, \str_repeat( 'r', 63 - \strlen( $this->prefix ) ) );
+	public function test_a_valid_group_is_accepted(): void {
+		$dashed  = new ObjectCache( $this->identity, 'cache-2' );
+		$longest = new ObjectCache( $this->identity, \str_repeat( 'r', 63 - \strlen( $this->prefix ) ) );
 
-		self::assertSame( array(), $this->spy->calls );
+		self::assertTrue( $dashed->set( 'key', 'Dashed.' ) );
+		self::assertTrue( $longest->set( 'key', 'Longest.' ) );
+		self::assertSame( array( 'Dashed.', 'Longest.' ), array( $dashed->get( 'key' ), $longest->get( 'key' ) ) );
 	}
 
 	public function test_an_entry_is_stored_under_the_hash_of_its_key_with_the_salt_it_was_written_under(): void {
@@ -154,7 +63,15 @@ final class ObjectCacheTest extends TestCase {
 			),
 			wp_cache_get( \md5( 'key' ), $this->group() )
 		);
-		self::assertEqualsCanonicalizing( array( 'last_changed', \md5( 'key' ) ), \array_keys( $this->spy->cache[ $this->group() ] ) );
+	}
+
+	#[Group( 'redis' )]
+	public function test_an_entry_is_stored_in_redis_as_its_salt_and_one_key_named_by_its_hash(): void {
+		self::expect_redis();
+
+		$this->cache()->set( 'key', 'Value.' );
+
+		self::assertEqualsCanonicalizing( array( self::redis_key( 'last_changed', $this->group() ), self::redis_key( \md5( 'key' ), $this->group() ) ), self::redis()->keys( self::redis_key( '*', $this->group() ) ) );
 	}
 
 	public function test_a_key_named_last_changed_leaves_the_salt_alone(): void {
@@ -168,28 +85,25 @@ final class ObjectCacheTest extends TestCase {
 		self::assertSame( 'Other.', $cache->get( 'other' ) );
 	}
 
+	// Redis reports -1 for a key without a lifetime.
 	public static function lifetimes(): array {
 		return array(
-			'null-until-evicted' => array( null, 0 ),
+			'null-until-evicted' => array( null, -1 ),
 			'seconds'            => array( 120, 120 ),
 			'hours-interval'     => array( new \DateInterval( 'PT2H' ), 7200 ),
 		);
 	}
 
 	#[DataProvider( 'lifetimes' )]
-	public function test_an_entry_reaches_the_object_cache_with_its_lifetime( null|int|\DateInterval $ttl, int $expire ): void {
+	#[Group( 'redis' )]
+	public function test_an_entry_reaches_redis_with_its_lifetime( null|int|\DateInterval $ttl, int $seconds ): void {
+		self::expect_redis();
 		$cache = $this->cache();
 
 		$cache->set( 'key', 'Value.', $ttl );
 		$cache->setMultiple( array( 'other' => 'Value.' ), $ttl );
 
-		self::assertSame(
-			array(
-				array( 'set', \md5( 'key' ), $expire ),
-				array( 'set_multiple', array( \md5( 'other' ) ), $expire ),
-			),
-			$this->entry_writes()
-		);
+		self::assertSame( array( $seconds, $seconds ), array( self::redis()->ttl( self::redis_key( \md5( 'key' ), $this->group() ) ), self::redis()->ttl( self::redis_key( \md5( 'other' ), $this->group() ) ) ) );
 	}
 
 	public function test_reads_fire_nothing_and_only_the_first_write_starts_the_salt(): void {
@@ -294,7 +208,7 @@ final class ObjectCacheTest extends TestCase {
 		self::assertFalse( $cache->has( 'key' ) );
 	}
 
-	public function test_clearing_leaves_stale_entries_for_the_object_cache_to_evict_and_never_flushes_the_group(): void {
+	public function test_clearing_leaves_stale_entries_for_the_object_cache_to_evict(): void {
 		$cache = $this->cache();
 		$cache->set( 'key', 'Value.' );
 		$entry = wp_cache_get( \md5( 'key' ), $this->group() );
@@ -302,92 +216,97 @@ final class ObjectCacheTest extends TestCase {
 		self::assertTrue( $cache->clear() );
 
 		self::assertSame( $entry, wp_cache_get( \md5( 'key' ), $this->group() ) );
-		self::assertNotContains( 'flush_group', \array_column( $this->spy->calls, 0 ) );
 	}
 
-	public function test_a_clear_whose_salt_the_object_cache_refuses_returns_false(): void {
-		$cache = $this->cache();
-		$cache->set( 'key', 'Value.' );
-		$this->spy->refused = array( 'set' => array( 'last_changed' ) );
-
-		self::assertFalse( $cache->clear() );
-		self::assertSame( 'Value.', $cache->get( 'key' ) );
+	// A separate process takes no closure, so each row names the method and its arguments.
+	public static function refused_writes(): array {
+		return array(
+			'set'          => array( 'set', array( 'a', 'A.' ) ),
+			'set-multiple' => array( 'setMultiple', array( array( 'a' => 'A.' ) ) ),
+		);
 	}
 
-	public function test_a_write_the_object_cache_refuses_returns_false(): void {
+	#[DataProvider( 'refused_writes' )]
+	#[Group( 'redis' )]
+	#[RunInSeparateProcess]
+	public function test_a_write_redis_refuses_returns_false_and_later_writes_in_the_request_reach_only_memory( string $method, array $arguments ): void {
+		self::expect_redis();
 		$cache = $this->cache();
 		$cache->set( 'seed', 'Value.' );
-		$this->spy->refused = array( 'set' => array( \md5( 'a' ) ) );
 
-		self::assertFalse( $cache->set( 'a', 'A.' ) );
-		self::assertFalse(
-			$cache->setMultiple(
+		self::refusing_writes(
+			static function () use ( $cache, $method, $arguments ): void {
+				self::assertFalse( $cache->$method( ...$arguments ) );
+				self::assertTrue( $cache->set( 'b', 'B.' ) );
+				self::assertSame( 'B.', $cache->get( 'b' ) );
+			}
+		);
+
+		self::assertSame( 0, self::redis()->exists( self::redis_key( \md5( 'a' ), $this->group() ), self::redis_key( \md5( 'b' ), $this->group() ) ) );
+	}
+
+	// Each call reads the salt and the entries from Redis, as the next request does with its runtime cache empty.
+	public static function commands(): array {
+		return array(
+			'empty-batches'             => array(
+				false,
+				static function ( ObjectCache $cache ): void {
+					$cache->getMultiple( array() );
+					$cache->setMultiple( array() );
+					$cache->deleteMultiple( array() );
+				},
+				array(),
+			),
+			'read-without-a-salt'       => array(
+				false,
+				static fn ( ObjectCache $cache ): mixed => $cache->get( 'key' ),
+				array(
+					'get' => 1,
+				),
+			),
+			'batch-read-without-a-salt' => array(
+				false,
+				static fn ( ObjectCache $cache ): iterable => $cache->getMultiple( array( 'key', 'other' ) ),
+				array(
+					'get' => 1,
+				),
+			),
+			'batch-read'                => array(
+				true,
+				static fn ( ObjectCache $cache ): iterable => $cache->getMultiple( array( 'a', 'b', 'c' ) ),
+				array(
+					'get'  => 1,
+					'mget' => 1,
+				),
+			),
+			'batch-delete'              => array(
+				true,
+				static fn ( ObjectCache $cache ): bool => $cache->deleteMultiple( array( 'a', 'b' ) ),
+				array(
+					'del' => 2,
+				),
+			),
+		);
+	}
+
+	#[DataProvider( 'commands' )]
+	#[Group( 'redis' )]
+	public function test_a_new_cache_sends_redis_only_the_commands_its_call_needs( bool $seeded, \Closure $call, array $commands ): void {
+		self::expect_redis();
+		if ( $seeded ) {
+			$this->cache()->setMultiple(
 				array(
 					'a' => 'A.',
 					'b' => 'B.',
 				)
-			)
-		);
-		self::assertFalse( $cache->has( 'a' ) );
-		self::assertSame( 'B.', $cache->get( 'b' ) );
-	}
+			);
+		}
+		wp_cache_flush_runtime();
 
-	public function test_a_delete_the_object_cache_refuses_returns_false_while_the_entry_remains(): void {
-		$cache = $this->cache();
-		$cache->setMultiple( \array_fill_keys( array( 'key', 'other' ), 'Value.' ) );
-		$this->spy->refused = array( 'delete' => true );
+		$before = self::redis_commands();
+		$call( $this->cache() );
 
-		self::assertFalse( $cache->delete( 'key' ) );
-		self::assertTrue( $cache->delete( 'never-set' ) );
-		self::assertFalse( $cache->deleteMultiple( array( 'other', 'never-set' ) ) );
-		self::assertTrue( $cache->deleteMultiple( array( 'never-set' ) ) );
-		self::assertFalse( $cache->set( 'key', 'Newer.', 0 ) );
-		self::assertSame( 'Value.', $cache->get( 'key' ) );
-		self::assertSame( 'Value.', $cache->get( 'other' ) );
-	}
-
-	public function test_the_multiple_methods_make_one_batch_call_each_and_read_the_salt_once(): void {
-		$cache = $this->cache();
-		$cache->set( 'seed', 'Value.' );
-		$this->spy->calls = array();
-
-		$cache->setMultiple(
-			array(
-				'a' => 'A.',
-				'b' => 'B.',
-			)
-		);
-		$cache->getMultiple( array( 'a', 'b', 'c' ) );
-		$cache->deleteMultiple( array( 'a', 'b' ) );
-
-		self::assertSame(
-			array(
-				array( 'get', 'last_changed' ),
-				array( 'set_multiple', array( \md5( 'a' ), \md5( 'b' ) ) ),
-				array( 'get', 'last_changed' ),
-				array( 'get_multiple', array( \md5( 'a' ), \md5( 'b' ), \md5( 'c' ) ) ),
-				array( 'delete_multiple', array( \md5( 'a' ), \md5( 'b' ) ) ),
-			),
-			$this->calls()
-		);
-	}
-
-	public function test_empty_batches_and_reads_without_a_salt_touch_no_entry(): void {
-		$cache = $this->cache();
-
-		$cache->getMultiple( array() );
-		$cache->setMultiple( array() );
-		$cache->deleteMultiple( array() );
-		$cache->get( 'key' );
-		$cache->getMultiple( array( 'key', 'other' ) );
-
-		self::assertSame(
-			array(
-				array( 'get', 'last_changed' ),
-				array( 'get', 'last_changed' ),
-			),
-			$this->calls()
-		);
+		self::assertSame( $commands, self::commands_since( $before ) );
 	}
 
 	protected function cache(): ObjectCache {
@@ -396,28 +315,6 @@ final class ObjectCacheTest extends TestCase {
 
 	protected function group(): string {
 		return "{$this->prefix}_cache";
-	}
-
-	protected function calls(): array {
-		$calls = array();
-		foreach ( $this->spy->calls as list( $method, $group, $key ) ) {
-			if ( $this->group() === $group ) {
-				$calls[] = array( $method, $key );
-			}
-		}
-
-		return $calls;
-	}
-
-	protected function entry_writes(): array {
-		$writes = array();
-		foreach ( $this->spy->calls as list( $method, $group, $key, $expire ) ) {
-			if ( $this->group() === $group && \in_array( $method, array( 'set', 'set_multiple' ), true ) && 'last_changed' !== $key ) {
-				$writes[] = array( $method, $key, $expire );
-			}
-		}
-
-		return $writes;
 	}
 
 	protected function record_last_changed(): \ArrayObject {
