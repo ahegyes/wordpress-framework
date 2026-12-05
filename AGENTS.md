@@ -37,11 +37,7 @@ Run the checks [CONTRIBUTING.md](CONTRIBUTING.md#before-opening-a-pull-request) 
 
 ## Contract
 
-The 2.x contract is every public class, interface, enum, method, property and constant, the protected members of non-final classes, and the hook and priority each public callback method is registered on, unless tagged `@internal`. A `protected(set)` property is contract for reading, by its name and declared type. `@internal`, `private` and protected-on-final members are not contract, and an `@internal` symbol serves only its own package, because a caret edge installs a package beside an older or newer release of another. Hook names and their arguments, option and meta keys, REST routes and the path of bootstrap's `load.php` are contract too.
-
-A package README may name namespaces whose symbols are internal, and a class there is internal even without its tag; core's is `Core\Scheduling\Backends\`. `SettingsSection` follows WooCommerce's experimental settings API, so the methods it inherits, `get_settings_ui_page()`, `get_script_handles()` and `get_save_adapter()`, follow WooCommerce and may change in a minor release.
-
-Releases follow SemVer on this contract from the first tag: a break of it ships as the next major, and internals change in any release.
+The 2.x contract and how releases version it are stated in each package README's "Contract and versioning" section, where a package may also name a namespace whose classes are internal without their tag.
 
 ## Style
 
