@@ -32,7 +32,7 @@ abstract class RecordingComponent implements ComponentInterface {
 	}
 
 	protected function record( string $event ): void {
-		$this->journal->entries[] = "$event " . new \ReflectionClass( $this )->getShortName();
+		$this->journal->entries[] = "$event " . \substr( (string) \strrchr( static::class, '\\' ), 1 );
 	}
 }
 
