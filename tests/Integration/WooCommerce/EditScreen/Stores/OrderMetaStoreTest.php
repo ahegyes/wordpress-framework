@@ -110,7 +110,7 @@ final class OrderMetaStoreTest extends TestCase {
 				"_{$this->prefix}_list"  => array(),
 			)
 		);
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 
 		self::assertSame(
 			array(

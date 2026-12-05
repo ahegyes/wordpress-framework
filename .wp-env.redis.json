@@ -6,10 +6,13 @@
 	"testsEnvironment": false,
 	"mappings": {
 		"wp-content/mu-plugins/wp-framework": ".",
-		"wp-content/plugins/redis-cache": "./vendor/wp-plugin/redis-cache"
+		"wp-content/plugins/redis-cache": "./vendor/wp-plugin/redis-cache",
+		"wp-content/plugins/woocommerce": "./vendor/wp-plugin/woocommerce"
 	},
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
+		"SCRIPT_DEBUG": true,
 		"WP_ENVIRONMENT_TYPE": false,
 		"WP_REDIS_HOST": "host.docker.internal",
 		"WP_REDIS_PORT": 6390,
@@ -19,7 +22,7 @@
 		"WP_REDIS_READ_TIMEOUT": 1
 	},
 	"lifecycleScripts": {
-		"afterStart": "docker rm --force wp-framework-redis > /dev/null 2>&1; docker run --detach --name wp-framework-redis --publish 6390:6379 redis:8-alpine > /dev/null && node_modules/.bin/wp-env --config .wp-env.redis.json run cli cp wp-content/plugins/redis-cache/includes/object-cache.php wp-content/object-cache.php",
+		"afterStart": "docker rm --force wp-framework-redis > /dev/null 2>&1; docker run --detach --name wp-framework-redis --publish 6390:6379 redis:8-alpine > /dev/null && node_modules/.bin/wp-env --config .wp-env.redis.json run cli cp wp-content/plugins/redis-cache/includes/object-cache.php wp-content/object-cache.php && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp wc hpos enable",
 		"afterCleanup": "docker rm --force wp-framework-redis > /dev/null 2>&1 || true",
 		"afterDestroy": "docker rm --force wp-framework-redis > /dev/null 2>&1 || true"
 	}

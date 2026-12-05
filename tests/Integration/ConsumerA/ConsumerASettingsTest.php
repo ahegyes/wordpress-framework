@@ -29,7 +29,7 @@ final class ConsumerASettingsTest extends TestCase {
 
 		$plugin = $this->install_consumer( 'consumer-a', 'acme-consumer-a' );
 		$this->consumer_request( 'GET', 'index.php', $this->make_user( 'acme_ca_admin', 'administrator' ), array( 'activate' => $plugin ) );
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 
 		$autoload = $wpdb->get_results( $wpdb->prepare( 'SELECT option_name, autoload FROM %i WHERE option_name IN ( %s, %s ) ORDER BY option_name', $wpdb->options, 'acme_ca_delete_data', 'acme_ca_reports' ), \ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the rows' autoload flags.
 		self::assertSame( 'no', get_option( 'acme_ca_delete_data' ) );
@@ -43,7 +43,7 @@ final class ConsumerASettingsTest extends TestCase {
 		update_option( 'acme_ca_delete_data', 'yes' );
 		$plugin = $this->install_consumer( 'consumer-a', 'acme-consumer-a' );
 		$this->consumer_request( 'GET', 'index.php', $this->make_user( 'acme_ca_admin', 'administrator' ), array( 'activate' => $plugin ) );
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 
 		self::assertSame( 'yes', get_option( 'acme_ca_delete_data' ) );
 		self::assertSame( 'no', get_option( 'acme_ca_reports' ) );

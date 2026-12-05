@@ -20,7 +20,6 @@ use Psr\SimpleCache\InvalidArgumentException as PsrInvalidArgumentException;
 #[CoversClass( ObjectCache::class )]
 #[CoversClass( CacheEntries::class )]
 #[CoversClass( InvalidCacheKeyException::class )]
-#[Group( 'object-cache' )]
 final class CachesTest extends TestCase {
 	use CreatesSitesTrait;
 	use IsolatesStorageTrait;

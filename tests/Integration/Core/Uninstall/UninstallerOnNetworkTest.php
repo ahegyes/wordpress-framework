@@ -269,7 +269,7 @@ final class UninstallerOnNetworkTest extends TestCase {
 		foreach ( $site_ids as $site_id ) {
 			$this->on_site( $site_id, fn () => wp_schedule_single_event( \time() + 3600, "{$this->prefix}_cron" ) );
 		}
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 		\gc_collect_cycles();
 		$before = \memory_get_usage();
 

@@ -865,17 +865,18 @@ final class MigrationRunnerTest extends TestCase {
 	}
 
 	public function test_the_runtime_cache_is_flushed_after_every_batch(): void {
+		wp_cache_add_non_persistent_groups( 'acme_batches' ); // A persistent store keeps what a runtime flush drops, so only memory shows the flush.
 		$cached = array();
 		$batch  = static function ( int $processed ) use ( &$cached ): void {
-			$cached[] = wp_cache_get( 'acme_batch', 'acme' );
-			wp_cache_set( 'acme_batch', $processed, 'acme' );
+			$cached[] = wp_cache_get( 'acme_batch', 'acme_batches' );
+			wp_cache_set( 'acme_batch', $processed, 'acme_batches' );
 		};
 		$this->make_runner( array( new RecordedBatches( 2, $batch ), new RecordedBatches( 1, $batch ) ) )->register_hooks();
 
 		do_action( "$this->hook_root/migration/run" );
 
 		self::assertSame( array( false, false, false ), $cached );
-		self::assertFalse( wp_cache_get( 'acme_batch', 'acme' ) );
+		self::assertFalse( wp_cache_get( 'acme_batch', 'acme_batches' ) );
 	}
 
 	public function test_a_failed_continuation_is_logged_as_a_warning(): void {

@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( ObjectCache::class )]
-#[Group( 'object-cache' )]
 final class ObjectCacheTest extends TestCase {
 	use IsolatesHooksTrait;
 	use IsolatesStorageTrait;

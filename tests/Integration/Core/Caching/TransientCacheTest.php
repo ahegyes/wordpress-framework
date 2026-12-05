@@ -55,6 +55,7 @@ final class TransientCacheTest extends TestCase {
 	}
 
 	#[DataProviderExternal( CachesTest::class, 'values' )]
+	#[Group( 'options-table' )]
 	public function test_a_stored_value_reads_back_from_storage_and_a_falsy_one_still_hits( mixed $value ): void {
 		$sentinel = new \stdClass();
 		self::assertTrue( $this->cache()->set( 'key', $value ) );
@@ -67,6 +68,7 @@ final class TransientCacheTest extends TestCase {
 	}
 
 	#[DataProviderExternal( CachesTest::class, 'valid_keys' )]
+	#[Group( 'options-table' )]
 	public function test_any_key_psr_16_allows_round_trips_through_the_options_table( string $key ): void {
 		self::assertTrue( $this->cache()->set( $key, 'Value.' ) );
 		wp_cache_flush();
@@ -74,6 +76,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( 'Value.', $this->cache()->get( $key ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_keys_that_differ_only_in_letter_case_or_accents_hold_separate_rows(): void {
 		$cache = $this->cache();
 		$cache->set( 'Key', 'Upper.' );
@@ -85,6 +88,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( array( 'Upper.', 'Lower.', 'Plain.', 'Accented.' ), \array_values( $this->cache()->getMultiple( array( 'Key', 'key', 'cafe', 'café' ) ) ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_each_entry_is_a_transient_named_by_the_hash_of_its_key_with_a_timeout(): void {
 		$long = \str_repeat( 'k', 300 );
 		$this->cache()->set( 'key', 'Value.' );
@@ -116,6 +120,7 @@ final class TransientCacheTest extends TestCase {
 	}
 
 	#[DataProvider( 'lifetimes' )]
+	#[Group( 'options-table' )]
 	public function test_an_entry_expires_after_its_lifetime( null|int|\DateInterval $ttl, ?int $seconds ): void {
 		$before = \time();
 		$this->cache()->set( 'key', 'Value.', $ttl );
@@ -126,6 +131,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertLessThanOrEqual( $after + $seconds, $this->timeout( 'key' ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_an_entry_whose_timeout_has_passed_reads_as_the_default(): void {
 		global $wpdb;
 
@@ -138,6 +144,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertFalse( $cache->has( 'key' ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_a_failed_write_returns_false_and_keeps_the_prior_value(): void {
 		global $wpdb;
 
@@ -150,6 +157,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( 'Prior.', $cache->get( 'key' ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_a_value_the_options_table_refuses_returns_false(): void {
 		global $wpdb;
 
@@ -165,6 +173,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertFalse( $cache->has( 'key' ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_a_failed_delete_returns_false(): void {
 		global $wpdb;
 
@@ -197,7 +206,6 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( array( 0, 'gone' ), \array_slice( self::run_process( array( 'wp', 'eval', "echo false === get_transient( '$name' ) ? 'gone' : 'kept';" ), ABSPATH ), 0, 2 ) );
 	}
 
-	#[Group( 'object-cache' )]
 	#[Group( 'redis' )]
 	public function test_behind_redis_the_same_results_hold(): void {
 		self::expect_redis();
@@ -213,7 +221,6 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( array( "{$this->prefix}_cache_cache_generation" => 'on' ), $this->stored() );
 	}
 
-	#[Group( 'object-cache' )]
 	#[Group( 'redis' )]
 	public function test_behind_redis_changing_a_stored_or_returned_object_never_changes_the_entry(): void {
 		self::expect_redis();
@@ -229,7 +236,6 @@ final class TransientCacheTest extends TestCase {
 		self::assertEquals( array( (object) array( 'name' => 'Stored.' ) ), $cache->get( 'key' ) );
 	}
 
-	#[Group( 'object-cache' )]
 	#[Group( 'redis' )]
 	public function test_behind_redis_clearing_makes_every_earlier_entry_miss_and_a_key_set_again_reuses_its_entry(): void {
 		self::expect_redis();
@@ -318,6 +324,7 @@ final class TransientCacheTest extends TestCase {
 		self::assertSame( 'Default.', $cache->get( 'old', 'Default.' ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_reading_several_keys_from_the_options_table_runs_one_query(): void {
 		global $wpdb;
 
@@ -331,6 +338,7 @@ final class TransientCacheTest extends TestCase {
 	}
 
 	// Every query naming the entry fails, so delete_option() fails at its lookup, before it marks the entry absent, and the entry stays readable.
+	#[Group( 'options-table' )]
 	public function test_a_failed_write_or_delete_among_several_returns_false(): void {
 		$cache = $this->cache();
 		$cache->setMultiple( \array_fill_keys( array( 'a', 'b' ), 'Prior.' ) );

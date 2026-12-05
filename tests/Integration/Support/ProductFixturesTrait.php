@@ -26,6 +26,6 @@ trait ProductFixturesTrait {
 			wp_delete_post( $product_id, true );
 		}
 		delete_option( 'woocommerce_meta_box_errors' );
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 	}
 }

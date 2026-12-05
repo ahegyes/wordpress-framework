@@ -7,6 +7,7 @@ use DeepWebSolutions\Framework\Tests\Integration\Support\IsolatesHooksTrait;
 use DeepWebSolutions\Framework\Tests\Integration\Support\WritesPluginFilesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( Updater::class )]
@@ -154,6 +155,7 @@ final class UpdaterTest extends TestCase {
 		self::assertSame( $this->asset_url( "v$expected" ), $offer->package );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_an_up_to_date_install_is_listed_without_an_update_and_its_release_is_cached_for_an_hour(): void {
 		Updater::register( $this->write_plugin( $this->slug, array( 'Version' => '2.0.0' ) ) );
 		$this->stage_latest( $this->release( 'v2.0.0' ) );
@@ -166,6 +168,7 @@ final class UpdaterTest extends TestCase {
 	}
 
 	#[DataProvider( 'unusable_releases' )]
+	#[Group( 'options-table' )]
 	public function test_an_unusable_release_offers_nothing_and_is_fetched_again_after_five_minutes( int $latest_status, string $tag = '', ?int $assets = null, int $entry_status = 200, array $requirements = array() ): void {
 		Updater::register( $this->write_plugin( $this->slug ) );
 		if ( 200 === $latest_status ) {
@@ -430,6 +433,7 @@ final class UpdaterTest extends TestCase {
 		self::assertSame( '7.1 beta', $offer->tested ?? null );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_an_offer_needing_a_newer_wordpress_is_withheld(): void {
 		Updater::register( $this->write_plugin( $this->slug ) );
 		$this->stage_latest( $this->release( 'v2.0.0' ), '', array( 'Requires at least' => '99' ) );

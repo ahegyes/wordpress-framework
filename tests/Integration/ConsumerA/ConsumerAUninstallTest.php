@@ -87,7 +87,7 @@ final class ConsumerAUninstallTest extends TestCase {
 		$this->install_consumer( 'consumer-a', self::DIR, $remove, $headers );
 
 		list( $exit_code, $output, $errors ) = self::run_process( array( 'wp', 'plugin', 'uninstall', self::DIR ), ABSPATH );
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 
 		self::assertNotSame( 0, $exit_code, $output . $errors );
 		self::assertFileExists( WP_PLUGIN_DIR . '/' . self::DIR . '/acme-consumer-a.php' );
