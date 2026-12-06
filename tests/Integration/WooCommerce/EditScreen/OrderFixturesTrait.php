@@ -33,7 +33,7 @@ trait OrderFixturesTrait {
 	}
 
 	protected function order_meta( int $order_id, string $key ): array {
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 		$order = wc_get_order( $order_id );
 		self::assertInstanceOf( \WC_Order::class, $order );
 
@@ -46,6 +46,6 @@ trait OrderFixturesTrait {
 		foreach ( $this->orders as $order ) {
 			$order->delete( true );
 		}
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 	}
 }

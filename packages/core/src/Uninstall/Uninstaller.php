@@ -14,7 +14,7 @@ use DeepWebSolutions\Framework\Shared\Exception\RuntimeException;
  * @version 2.0.0
  *
  * @phpstan-type Footprint array{cron_hooks?: list<non-empty-string>, as_hooks?: list<non-empty-string>, as_groups?: list<non-empty-string>, options?: list<non-empty-string>, option_prefixes?: list<non-empty-string>, transients?: list<non-empty-string>, post_types?: list<non-empty-string>, comment_types?: list<non-empty-string>, meta?: array<string, list<non-empty-string>>, meta_prefixes?: array<string, list<non-empty-string>>, user_meta_site?: list<non-empty-string>, user_meta_site_prefixes?: list<non-empty-string>, user_meta_global?: list<non-empty-string>, user_meta_global_prefixes?: list<non-empty-string>, network_options?: list<non-empty-string>, capabilities?: list<non-empty-string>, tables?: list<non-empty-string>}
- * @phpstan-type Args array{consent?: array{option?: string, constant?: string}, meta_types?: array<string, array{meta_type?: string, meta_tables?: list<non-empty-string>, cache_groups?: list<non-empty-string>}>, cleanup?: callable(array{scope: 'site'|'network', site_id: int, plugin_file: string}): void}
+ * @phpstan-type Args array{consent?: array{option?: string, constant?: string}, meta_types?: array<string, array{meta_type?: string, meta_tables?: list<non-empty-string>}>, cleanup?: callable(array{scope: 'site'|'network', site_id: int, plugin_file: string}): void}
  */
 final class Uninstaller {
 	// region FIELDS AND CONSTANTS
@@ -39,6 +39,16 @@ final class Uninstaller {
 	 */
 	protected array $failures = array();
 
+	/**
+	 * Whether a site of the run consented, so that its pass may have deleted data.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     bool
+	 */
+	protected bool $consented = false;
+
 	// endregion
 
 	// region MAGIC METHODS
@@ -51,7 +61,7 @@ final class Uninstaller {
 	 *
 	 * @phpstan-param array<string, list<non-empty-string>> $footprint
 	 * @phpstan-param array{meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>} $meta_footprint
-	 * @phpstan-param array{consent: array{option: string, constant: string}, meta_types: array<string, array{meta_type: string, meta_tables: list<non-empty-string>, cache_groups: list<non-empty-string>}>, cleanup: (callable(array{scope: 'site'|'network', site_id: int, plugin_file: string}): void)|null} $args
+	 * @phpstan-param array{consent: array{option: string, constant: string}, meta_types: array<string, array{meta_type: string, meta_tables: list<non-empty-string>}>, cleanup: (callable(array{scope: 'site'|'network', site_id: int, plugin_file: string}): void)|null} $args
 	 *
 	 * @param   PluginIdentity       $identity       The plugin's identity.
 	 * @param   array<string, mixed> $footprint      The names and prefixes of every kind but the meta kinds, by kind.
@@ -110,9 +120,8 @@ final class Uninstaller {
 			// A user meta type would delete rows that belong to every site of a network during one site's pass.
 			if ( \in_array( $definition['meta_type'] ?? '', array( '', 'post', 'term', 'comment' ), true ) ) {
 				$meta_types[ $name ] = array(
-					'meta_type'    => $definition['meta_type'] ?? '',
-					'meta_tables'  => self::get_strings( $definition['meta_tables'] ?? null ),
-					'cache_groups' => self::get_strings( $definition['cache_groups'] ?? null ),
+					'meta_type'   => $definition['meta_type'] ?? '',
+					'meta_tables' => self::get_strings( $definition['meta_tables'] ?? null ),
 				);
 			}
 		}
@@ -170,6 +179,11 @@ final class Uninstaller {
 					$uninstaller->failures[] = "network: {$throwable->getMessage()}";
 				}
 			}
+		}
+
+		// Behind a persistent object cache the plugin's cached entries and transients outlive its data, and WordPress lists an option whose delete failed as missing, so a run in which a site consented empties the object cache, as a core update does.
+		if ( $uninstaller->consented ) {
+			wp_cache_flush();
 		}
 
 		if ( array() !== $uninstaller->failures ) {
@@ -236,6 +250,7 @@ final class Uninstaller {
 			if ( 'yes' !== get_option( $this->args['consent']['option'] ) && ! self::is_constant_true( $this->args['consent']['constant'] ) ) {
 				return;
 			}
+			$this->consented = true;
 
 			if ( ! $this->run_cleanup( 'site' ) ) { // A failed cleanup keeps the footprint, so its retry still finds every row it reads.
 				return;
@@ -305,12 +320,6 @@ final class Uninstaller {
 						$wpdb->flush();
 						// The collation alone would also match another plugin's key that differs only in letter case.
 						$this->record_failure( "$table rows of key $key", $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key = %s AND CAST( meta_key AS BINARY ) = CAST( %s AS BINARY )', $table, $key, $key ) ?? '' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A meta type's own tables have no WordPress meta API while their plugin is unloaded.
-					}
-				}
-
-				if ( wp_cache_supports( 'flush_group' ) ) { // Where the object cache cannot flush a single group, cached entries stay until they are invalidated or evicted.
-					foreach ( $meta_type['cache_groups'] as $group ) {
-						wp_cache_flush_group( $group );
 					}
 				}
 			}

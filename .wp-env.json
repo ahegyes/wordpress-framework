@@ -10,10 +10,11 @@
 	},
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
 		"SCRIPT_DEBUG": true,
 		"WP_ENVIRONMENT_TYPE": "local"
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env run cli wp plugin activate woocommerce && node_modules/.bin/wp-env run cli wp wc hpos enable"
+		"afterStart": "node_modules/.bin/wp-env run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env run cli wp wc hpos enable"
 	}
 }

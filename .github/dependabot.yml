@@ -1,4 +1,14 @@
 version: 2
+
+# configs' workflow references, npm pin and Composer requirement name one release, so they move in one pull request.
+multi-ecosystem-groups:
+  wordpress-configs:
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+
 updates:
   - package-ecosystem: composer
     directories:
@@ -6,9 +16,6 @@ updates:
       - /tests/Fixtures/consumer-a
       - /tests/Fixtures/consumer-b
       - /tests/Fixtures/personas/*
-    # configs moves only together with its 14 workflow refs and npm pin, which Dependabot cannot move.
-    ignore:
-      - dependency-name: ahegyes/wordpress-configs
     schedule:
       interval: weekly
       day: monday
@@ -53,3 +60,31 @@ updates:
       github-actions:
         patterns:
           - '*'
+
+  - package-ecosystem: composer
+    directories:
+      - /
+      - /tests/Fixtures/consumer-a
+      - /tests/Fixtures/consumer-b
+      - /tests/Fixtures/personas/*
+    multi-ecosystem-group: wordpress-configs
+    patterns:
+      - ahegyes/wordpress-configs
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: npm
+    directory: /
+    multi-ecosystem-group: wordpress-configs
+    patterns:
+      - '@ahegyes/wordpress-configs'
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: wordpress-configs
+    patterns:
+      - ahegyes/wordpress-configs/*
+    cooldown:
+      default-days: 7

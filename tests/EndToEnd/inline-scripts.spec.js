@@ -2,6 +2,8 @@ const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Inline scripts', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
+		// The editor keeps the meta box pane's state between visits, so a run that opened it would leave the next run's toggle closing it.
+		await requestUtils.resetPreferences();
 		// A fresh activation queues the site notice again.
 		await requestUtils.deactivatePlugin( 'acme-end-to-end' );
 		await requestUtils.activatePlugin( 'acme-end-to-end' );
@@ -42,12 +44,12 @@ test.describe( 'Inline scripts', () => {
 		await admin.editPost( post.id );
 		await expect(
 			page
-				.locator( '.components-notice' )
+				.locator( '.notices-inline-notices-wrapper' )
 				.getByRole( 'link', { name: 'the guide' } )
 		).toBeVisible();
 	} );
 
-	test( 'a post saved in the block editor keeps its object form and shows its delivered notice as markup, read aloud as text', async ( {
+	test( 'a post saved in the block editor keeps its object form and shows its delivered notice as text with its link, read aloud', async ( {
 		admin,
 		editor,
 		page,
@@ -77,7 +79,7 @@ test.describe( 'Inline scripts', () => {
 		} );
 		await expect( nonce ).not.toHaveValue( 'stale' );
 
-		// The live regions keep only their latest message, so every message they receive is recorded.
+		// The live regions keep only their latest message, so every message they receive is recorded, without the no-break space wp.a11y appends to a repeated one.
 		await page.evaluate( () => {
 			window.acmeSpoken = [];
 			const observer = new window.MutationObserver( () =>
@@ -85,7 +87,7 @@ test.describe( 'Inline scripts', () => {
 					.querySelectorAll( '.a11y-speak-region' )
 					.forEach( ( region ) => {
 						if ( region.textContent ) {
-							window.acmeSpoken.push( region.textContent );
+							window.acmeSpoken.push( region.textContent.trim() );
 						}
 					} )
 			);
@@ -103,7 +105,7 @@ test.describe( 'Inline scripts', () => {
 		await editor.saveDraft();
 		await expect(
 			page
-				.locator( '.components-notice' )
+				.locator( '.notices-inline-notices-wrapper' )
 				.getByRole( 'link', { name: 'the guide' } )
 		).toBeVisible();
 		await expect

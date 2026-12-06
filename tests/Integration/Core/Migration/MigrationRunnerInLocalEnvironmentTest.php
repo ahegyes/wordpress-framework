@@ -5,28 +5,15 @@ namespace DeepWebSolutions\Framework\Tests\Integration\Core\Migration;
 use DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\Framework\Core\Scheduling\Scheduler;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger as PsrNullLogger;
 
-// WordPress caches the environment type while it loads, so each test loads it in a child process, which inherits the type this class sets.
+// WordPress caches the environment type while it loads, so these tests run apart, in a PHPUnit run started in a local environment.
 #[CoversClass( MigrationRunner::class )]
-#[RunTestsInSeparateProcesses]
+#[Group( 'local-environment' )]
 final class MigrationRunnerInLocalEnvironmentTest extends TestCase {
 	use MigrationFixturesTrait;
-
-	protected static string|false $environment_type = false;
-
-	#[\Override]
-	public static function setUpBeforeClass(): void {
-		self::$environment_type = \getenv( 'WP_ENVIRONMENT_TYPE' );
-		\putenv( 'WP_ENVIRONMENT_TYPE=local' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- The child processes inherit it.
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		\putenv( false === self::$environment_type ? 'WP_ENVIRONMENT_TYPE' : 'WP_ENVIRONMENT_TYPE=' . self::$environment_type ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Restores the outer value.
-	}
 
 	public function test_a_failing_step_releases_the_lock_and_is_rethrown_so_the_fixed_step_runs_next(): void {
 		self::assertSame( 'local', wp_get_environment_type() );

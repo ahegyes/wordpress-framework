@@ -35,8 +35,9 @@ final class CapabilityGrantsTest extends TestCase {
 
 	#[\Override]
 	protected function tearDown(): void {
-		// The roles row is shared by every test, so each test's roles and capabilities leave it.
-		$this->next_request();
+		// The roles row is shared by every test, so each test's roles and capabilities leave it, and a test may have written it past the object cache.
+		wp_cache_flush();
+		wp_roles()->for_site();
 		foreach ( wp_roles()->roles as $role => $data ) {
 			if ( \str_starts_with( $role, $this->prefix ) ) {
 				remove_role( $role );
@@ -361,6 +362,7 @@ final class CapabilityGrantsTest extends TestCase {
 		wp_roles()->roles = $roles;
 		wp_roles()->init_roles();
 		$this->grants( $declared )->run();
+		wp_cache_flush(); // A persistent store also took the stale options, which another request keeps only in its own memory.
 		$this->next_request();
 
 		self::assertEquals( $declared, $this->ledger() );
@@ -392,6 +394,7 @@ final class CapabilityGrantsTest extends TestCase {
 		);
 
 		$this->grants( $declared )->run();
+		wp_cache_flush(); // A persistent store still holds the roles row as it was before the other request wrote past it.
 		$this->next_request();
 
 		self::assertSame(
@@ -631,9 +634,9 @@ final class CapabilityGrantsTest extends TestCase {
 		return $this->role( $name );
 	}
 
-	// A new request reads the roles row and the options again, so nothing a test changed stays only in memory.
+	// A new request starts without this process's copies and rebuilds the roles from the roles row as the object cache serves it, so a test that writes the row past the cache empties the whole cache before it calls this.
 	protected function next_request(): void {
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 		wp_roles()->for_site();
 	}
 

@@ -37,7 +37,7 @@ WordPress loads every plugin into one PHP process, so each plugin ships the fram
 ```json
 {
   "require-dev": {
-    "ahegyes/wordpress-configs": "dev-trunk",
+    "ahegyes/wordpress-configs": "^2.0",
     "humbug/php-scoper": "^0.18"
   },
   "repositories": [
@@ -65,36 +65,7 @@ return ( require __DIR__ . '/vendor/ahegyes/wordpress-configs/php/php-scoper/sco
 
 ## Usage
 
-An `OptionsPage` stores each field in its own option through the Settings API, and an `ObjectForm` stores each field on the edited object through a store. The plugin's main file requires `load.php` from bootstrap's prefixed copy, then its autoloader once the floor check passes:
-
-```php
-use Acme\PersonaSettings\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
-
-defined( 'ABSPATH' ) || exit;
-
-/**
- * The path of the plugin's main file.
- *
- * @api
- *
- * @since   1.0.0
- * @version 1.0.0
- */
-define( 'ACME_PS_FILE', __FILE__ );
-
-$acme_ps_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
-if ( ! is_readable( $acme_ps_bootstrap ) ) { // The floor gate lives in the bootstrap package, so nothing built may load without it.
-	return;
-}
-
-require_once $acme_ps_bootstrap;
-if ( ! Requirements::check_floors( __FILE__ ) ) {
-	return;
-}
-
-require_once __DIR__ . '/vendor/autoload.php';
-require_once __DIR__ . '/functions.php';
-```
+An `OptionsPage` stores each field in its own option through the Settings API, and an `ObjectForm` stores each field on the edited object through a store. The plugin's main file defines its file constant and loads bootstrap's prefixed copy as bootstrap's README shows, then requires its autoloader and `functions.php` once the floor check passes.
 
 The helpers need no kernel. On `plugins_loaded` at priority 15 the plugin builds its `PluginIdentity` from the entry file, its slug and its prefix, and registers its settings page and a form on the post edit screen whose rejections core's `AdminNotices` reports, each taking the identity, whose slug roots their filters:
 

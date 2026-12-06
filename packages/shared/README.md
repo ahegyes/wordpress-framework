@@ -34,7 +34,7 @@ A project that runs beside other copies of the package, as every WordPress plugi
 ```json
 {
   "require-dev": {
-    "ahegyes/wordpress-configs": "dev-trunk",
+    "ahegyes/wordpress-configs": "^2.0",
     "humbug/php-scoper": "^0.18"
   },
   "repositories": [

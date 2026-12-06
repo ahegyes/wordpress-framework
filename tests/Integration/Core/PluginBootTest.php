@@ -11,6 +11,7 @@ use DeepWebSolutions\Framework\Tests\Integration\Support\RendersAdminScreensTrai
 use DeepWebSolutions\Framework\Tests\Integration\Support\ThrowingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( PluginBoot::class )]
@@ -110,6 +111,7 @@ final class PluginBootTest extends TestCase {
 		self::assertStringNotContainsString( self::NOTICE, $this->render_all_admin_notices( $this->make_user( 'acme-boot-editor', 'editor' ) ) );
 	}
 
+	#[Group( 'options-table' )]
 	public function test_the_same_failure_is_logged_once_an_hour(): void {
 		for ( $request = 0; $request < 3; ++$request ) {
 			$this->make_boot()->run( static fn (): bool => throw new \RuntimeException( 'first failure' ) );

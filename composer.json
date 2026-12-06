@@ -37,13 +37,17 @@
 		"ahegyes/wp-framework-woocommerce": "^2.0"
 	},
 	"require-dev": {
-		"ahegyes/wordpress-configs": "dev-trunk",
+		"ahegyes/wordpress-configs": "^2.0",
 		"automattic/jetpack-changelogger": "^7",
+		"composer/semver": "^3.4",
 		"johnpbloch/wordpress-core": "^7.1",
 		"nikic/php-parser": "^5",
+		"php-di/php-di": "^7.1.1",
 		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpunit/phpunit": "^13",
 		"wp-plugin/plugin-check": "^2.2",
+		"wp-plugin/redis-cache": "^3.0",
+		"wp-plugin/sqlite-object-cache": "^1.6",
 		"wp-plugin/woocommerce": "^11.3"
 	},
 
@@ -67,7 +71,7 @@
 		"packages-install": "@composer install --ignore-platform-req=php+ --no-interaction",
 		"packages-update": [
 			"@composer clear-cache",
-			"@composer update --prefer-stable --ignore-platform-req=php+ --no-interaction"
+			"@composer update --ignore-platform-req=php+ --no-interaction"
 		],
 
 		"fixtures:build": [
@@ -139,7 +143,8 @@
 			"Composer\\Config::disableProcessTimeout",
 			"@putenv CI=1",
 			"@fixtures:build",
-			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite --exclude-group=without-woocommerce"
+			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/mu-plugins/wp-framework vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite --exclude-group=without-woocommerce ${OBJECT_CACHE_EXCLUSIONS:---exclude-group=redis} --exclude-group=local-environment",
+			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/mu-plugins/wp-framework env WP_ENVIRONMENT_TYPE=local vendor/bin/phpunit --testsuite=Integration --group=local-environment"
 		],
 		"test:integration:multisite": [
 			"Composer\\Config::disableProcessTimeout",
@@ -174,6 +179,34 @@
 		],
 		"test:integration:woocommerce-nightly:run": [
 			"@putenv WP_ENV_CONFIG_FILE=.wp-env.woocommerce-nightly.json",
+			"@test:integration:run"
+		],
+		"test:integration:redis": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:redis:start",
+			"@test:integration:redis:run"
+		],
+		"test:integration:redis:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.redis.json",
+			"@putenv OBJECT_CACHE_EXCLUSIONS=--exclude-group=options-table",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp cache set lane-probe kept framework-lane",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'framework-lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
+			"@test:integration:run"
+		],
+		"test:integration:sqlite": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:sqlite:start",
+			"@test:integration:sqlite:run"
+		],
+		"test:integration:sqlite:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.sqlite.json",
+			"@putenv OBJECT_CACHE_EXCLUSIONS=--exclude-group=redis --exclude-group=options-table",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp cache set lane-probe kept framework-lane",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'framework-lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
 			"@test:integration:run"
 		],
 		"test:integration:lowest": [

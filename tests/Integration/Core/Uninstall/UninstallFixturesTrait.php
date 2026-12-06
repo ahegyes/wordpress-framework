@@ -62,7 +62,7 @@ trait UninstallFixturesTrait {
 		update_network_option( null, "{$p}_network_settings", 'x' );
 		update_network_option( null, "{$p}_network_kept", 'x' );
 		set_transient( "{$p}_transient", 'x' );
-		set_transient( "{$p}_kept_transient", 'x' );
+		update_option( "_transient_{$p}_kept_transient", 'x' ); // A row, because a consenting run flushes every transient a persistent object cache holds.
 
 		foreach ( array( 'publish', 'trash', 'auto-draft' ) as $status ) {
 			$this->ids['type'][] = $this->make_post( "{$p}_type", $status );
@@ -186,7 +186,7 @@ trait UninstallFixturesTrait {
 			),
 			array(
 				'options'      => \array_map( $this->option_exists( ... ), array( "{$p}_kept", "{$p}_cacheZz", \strtoupper( "{$p}_cache_x" ) ) ),
-				'transient'    => false !== get_transient( "{$p}_kept_transient" ),
+				'transient'    => $this->option_exists( "_transient_{$p}_kept_transient" ),
 				'posts'        => array( $this->post_exists( $this->ids['foreign_post'] ), $this->post_exists( $this->ids['upper_post'] ) ),
 				'meta'         => array(
 					$this->meta_exists( 'post', "{$p}_kept" ),
@@ -362,7 +362,7 @@ trait UninstallFixturesTrait {
 			$wpdb->query( "DROP TABLE IF EXISTS `$wpdb->prefix$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Drops the test's own tables.
 		}
 		delete_transient( "{$p}_transient" );
-		delete_transient( "{$p}_kept_transient" );
+		delete_option( "_transient_{$p}_kept_transient" );
 		foreach ( array( "{$p}_cron", "{$p}_foreign_cron" ) as $hook ) {
 			wp_unschedule_hook( $hook );
 		}

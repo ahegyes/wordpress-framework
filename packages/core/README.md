@@ -36,7 +36,7 @@ WordPress loads every plugin into one PHP process, so each plugin ships the fram
 ```json
 {
   "require-dev": {
-    "ahegyes/wordpress-configs": "dev-trunk",
+    "ahegyes/wordpress-configs": "^2.0",
     "humbug/php-scoper": "^0.18",
     "laravel/serializable-closure": "^2.1",
     "php-di/php-di": "^7.1.1"
@@ -66,38 +66,9 @@ return ( require __DIR__ . '/vendor/ahegyes/wordpress-configs/php/php-scoper/sco
 
 ## Usage
 
-The plugin's main file requires `load.php` from bootstrap's prefixed copy, then its autoloader once the floor check passes:
+The plugin's main file defines its file constant and loads bootstrap's prefixed copy as bootstrap's README shows, then requires its autoloader and `functions.php` once the floor check passes.
 
-```php
-use Acme\PersonaCore\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
-
-defined( 'ABSPATH' ) || exit;
-
-/**
- * The path of the plugin's main file.
- *
- * @api
- *
- * @since   1.0.0
- * @version 1.0.0
- */
-define( 'ACME_PC_FILE', __FILE__ );
-
-$acme_pc_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
-if ( ! is_readable( $acme_pc_bootstrap ) ) { // The floor gate lives in the bootstrap package, so nothing built may load without it.
-	return;
-}
-
-require_once $acme_pc_bootstrap;
-if ( ! Requirements::check_floors( __FILE__ ) ) {
-	return;
-}
-
-require_once __DIR__ . '/vendor/autoload.php';
-require_once __DIR__ . '/functions.php';
-```
-
-Its `functions.php` defines the accessor, the plugin's one `@api` function, which returns the composition root while the root's members stay internal, and boots the plugin from a static closure on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded:
+Its `functions.php` defines the accessor, an `@api` function that returns the composition root while the root's members stay internal, and boots the plugin from a static closure on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded:
 
 ```php
 add_action(
@@ -202,7 +173,7 @@ final class Greeting implements ComponentInterface {
 
 `Assets` registers the plugin's built scripts and styles. Built as `new Assets( $identity )` and defined once in the container, it reads the dependencies and version that wp-scripts writes beside each built file in its `.asset.php`: `register_script()` loads the script's translations from the plugin's `languages/` directory under its slug, and `register_style()` gives the stylesheet the right-to-left variant wp-scripts writes beside it. The `style-{entry}.css` chunk of a `style.scss` import takes its version from its entry's `.asset.php`. Only wp-scripts builds are supported. As a best effort, a file built outside wp-scripts, which has no `.asset.php`, registers with its modification time as its version and, for a script, no dependencies, and a stylesheet without a `-rtl.css` beside it keeps its own file on right-to-left sites.
 
-The plugin's `uninstall.php` hands its footprint, a constant of its composition root, to `Uninstaller::run()`, which unschedules the plugin's jobs on every site and deletes the rest of the footprint on each site that consents. The footprint names the plugin's data by kind: `options`, `option_prefixes`, `transients`, `network_options`, `post_types`, `comment_types`, `meta` and `meta_prefixes` by meta type, `user_meta_site`, `user_meta_global` and their `_prefixes`, `capabilities`, `tables`, `cron_hooks`, `as_hooks` and `as_groups`. A site consents through an option that holds `yes` or a constant defined as `true`. The file loads the engine as the main file does, builds the plugin's identity from the root's constants, and on a site below the floors or with an incomplete build it keeps the data:
+The plugin's `uninstall.php` hands its footprint, a constant of its composition root, to `Uninstaller::run()`, which unschedules the plugin's jobs on every site, deletes the rest of the footprint on each site that consents and, once any site consented, empties the object cache, as a WordPress core update does. The footprint names the plugin's data by kind; `Uninstaller`'s `Footprint` type lists the kinds. A site consents through an option that holds `yes` or a constant defined as `true`. The file loads the engine as the main file does, builds the plugin's identity from the root's constants, and on a site below the floors or with an incomplete build it keeps the data:
 
 ```php
 	public const array FOOTPRINT = array(

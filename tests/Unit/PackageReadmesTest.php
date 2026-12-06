@@ -59,15 +59,18 @@ final class PackageReadmesTest extends TestCase {
 		self::assertSame( \array_map( static fn ( string $name ): string => "https://github.com/$name", \array_values( $stack ) ), $mirrors );
 	}
 
-	#[DataProvider( 'package_names' )]
-	public function test_the_readme_states_the_contract_and_its_versioning_as_agents_md_does( string $package ): void {
-		\preg_match( '/^## Contract\n\n(.*?)\n\n## /ms', (string) \file_get_contents( self::ROOT . '/AGENTS.md' ), $section );
-		$paragraphs = \explode( "\n\n", $section[1] ?? '' );
-		self::assertCount( 3, $paragraphs );
+	public function test_a_contract_paragraph_is_either_one_package_s_or_every_package_s(): void {
+		$holders = array();
+		foreach ( \array_keys( self::REQUIRES ) as $package ) {
+			\preg_match( '/^## Contract and versioning\n\n(.*)/ms', (string) \file_get_contents( self::ROOT . "/packages/$package/README.md" ), $section );
+			foreach ( \explode( "\n\n", \trim( $section[1] ?? '' ) ) as $paragraph ) {
+				$holders[ $paragraph ][] = $package;
+			}
+		}
 
-		$readme = (string) \file_get_contents( self::ROOT . "/packages/$package/README.md" );
-		self::assertStringContainsString( $paragraphs[0], $readme );
-		self::assertStringContainsString( $paragraphs[2], $readme );
+		$shared = \array_filter( $holders, static fn ( array $packages ): bool => \count( $packages ) > 1 );
+		self::assertNotEmpty( $shared );
+		self::assertSame( \array_fill_keys( \array_keys( $shared ), \array_keys( self::REQUIRES ) ), $shared );
 	}
 
 	public function test_a_reindented_excerpt_is_a_copy_and_a_changed_one_is_not(): void {

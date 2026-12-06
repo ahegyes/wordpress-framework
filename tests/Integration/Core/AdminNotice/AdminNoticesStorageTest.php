@@ -74,7 +74,7 @@ final class AdminNoticesStorageTest extends TestCase {
 	#[DataProvider( 'stored_scopes' )]
 	public function test_a_message_with_quotes_and_backslashes_reads_back_unchanged( NoticeScope $scope ): void {
 		$this->notices->add( $this->notice( 'one', $scope, "Can't \\ \"save\" <b>this</b>." ) );
-		wp_cache_flush();
+		wp_cache_flush_runtime();
 
 		self::assertSame( array( "Can't \\ \"save\" <b>this</b>." ), self::messages( $this->notices->get_notices( $scope ) ) );
 	}

@@ -16,11 +16,31 @@ permissions:
 jobs:
   unit:
     name: Unit
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@b107001cce9f2960495d9d50481c8540d228f60c
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-version: '8.5'
       composer-script: 'test:unit'
       needs-wp-env: false
+
+  newest-php:
+    name: Newest PHP (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Unit
+            composer-script: 'test:unit'
+            needs-wp-env: false
+          - suite: Integration
+            composer-script: 'test:integration:run'
+            needs-wp-env: true
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    with:
+      php-version: '8.6'
+      wp-env-php-version: '8.6'
+      composer-script: ${{ matrix.composer-script }}
+      needs-wp-env: ${{ matrix.needs-wp-env }}
+      wp-env-config-file: '.wp-env.tests.json'
 
   wordpress:
     name: WordPress versions
@@ -51,10 +71,15 @@ jobs:
       fail-fast: false
       matrix:
         wp: ${{ fromJSON(needs.wordpress.outputs.versions) }}
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@b107001cce9f2960495d9d50481c8540d228f60c
+        # WordPress 7.2 has a branch and no release, so the version API offers none of its code.
+        include:
+          - wp: 7.2-branch
+            core: WordPress/WordPress#7.2-branch
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-version: '8.5'
       wp-version: ${{ matrix.wp }}
+      wp-env-core: ${{ matrix.core }}
       composer-script: 'test:integration:run'
       wp-env-config-file: '.wp-env.tests.json'
 
@@ -65,10 +90,15 @@ jobs:
       fail-fast: false
       matrix:
         wp: ${{ fromJSON(needs.wordpress.outputs.versions) }}
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@b107001cce9f2960495d9d50481c8540d228f60c
+        # WordPress 7.2 has a branch and no release, so the version API offers none of its code.
+        include:
+          - wp: 7.2-branch
+            core: WordPress/WordPress#7.2-branch
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-version: '8.5'
       wp-version: ${{ matrix.wp }}
+      wp-env-core: ${{ matrix.core }}
       composer-script: 'test:integration:multisite:run'
       wp-env-config-file: '.wp-env.multisite.json'
 
@@ -79,17 +109,38 @@ jobs:
       fail-fast: false
       matrix:
         wp: ${{ fromJSON(needs.wordpress.outputs.versions) }}
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@b107001cce9f2960495d9d50481c8540d228f60c
+        # WordPress 7.2 has a branch and no release, so the version API offers none of its code.
+        include:
+          - wp: 7.2-branch
+            core: WordPress/WordPress#7.2-branch
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       artifact-slug: wp-${{ matrix.wp }}
       php-version: '8.5'
       wp-version: ${{ matrix.wp }}
+      wp-env-core: ${{ matrix.core }}
       build-script: ''
       wp-env-config-file: '.wp-env.tests.json'
 
+  integration-redis:
+    name: Integration (Redis)
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    with:
+      php-version: '8.5'
+      composer-script: 'test:integration:redis:run'
+      wp-env-config-file: '.wp-env.redis.json'
+
+  integration-sqlite:
+    name: Integration (SQLite)
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    with:
+      php-version: '8.5'
+      composer-script: 'test:integration:sqlite:run'
+      wp-env-config-file: '.wp-env.sqlite.json'
+
   integration-php74:
     name: Integration (PHP 7.4)
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@b107001cce9f2960495d9d50481c8540d228f60c
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-version: '8.5'
       composer-script: 'test:integration:php74:run'
@@ -97,7 +148,7 @@ jobs:
 
   prefer-lowest:
     name: Prefer lowest
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@b107001cce9f2960495d9d50481c8540d228f60c
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-version: '8.5'
       composer-script: 'test:integration:lowest:run'
